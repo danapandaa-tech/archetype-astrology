@@ -1,23 +1,65 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import mark from "@/assets/oracle-mark.png";
+import { MoonCard } from "@/components/MoonCard";
+import { useActiveChart, useProfile } from "@/lib/store";
+import { computeChart, fmtLon, SIGNS } from "@/lib/astro";
+import { useMemo } from "react";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({ meta: [{ title: "Archetype Astrology — Archetype Astrology" }, { name: "description", content: "Depth psychology meets quantum astrology: natal charts, Chiron healing, transits, dream work and an AI astrologer." }, { property: "og:title", content: "Archetype Astrology — Archetype Astrology" }, { property: "og:description", content: "Depth psychology meets quantum astrology: natal charts, Chiron healing, transits, dream work and an AI astrologer." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  component: Home,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+const MODULES = [
+  { to: "/chart", t: "Natal Chart", d: "Sun, Moon, Rising, houses and aspects calculated from your birth moment." },
+  { to: "/transits", t: "Quantum Transits", d: "Today's sky as a probability horizon of potentials awaiting your awareness." },
+  { to: "/chiron", t: "Chiron Sanctuary", d: "Your sacred wound, its childhood roots, and the gift it becomes." },
+  { to: "/dreams", t: "Dream Interpreter", d: "Log dreams and decode Shadow, Anima/Animus and Self symbols." },
+  { to: "/archetypes", t: "Archetype Discovery", d: "Map your dominant archetypes and shadow tendencies." },
+  { to: "/journal", t: "Quantum Journal", d: "Daily reflections woven with the lunar cycle." },
+] as const;
+
+function Home() {
+  const { chart } = useActiveChart();
+  const [profile] = useProfile();
+  const c = useMemo(() => (chart ? computeChart(chart) : null), [chart]);
+  const big3 = c && [
+    ["Sun", c.positions[0].lon], ["Moon", c.positions[1].lon], ["Rising", c.asc],
+  ] as const;
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="space-y-12">
+      <section className="grid items-center gap-10 md:grid-cols-[1.2fr_1fr]">
+        <div>
+          <p className="text-xs uppercase tracking-[0.35em] text-primary">Depth psychology · Transpersonal astrology</p>
+          <h1 className="mt-4 font-display text-5xl leading-[1.05] md:text-7xl">
+            {profile.name ? <>Welcome home, <span className="text-iridescent italic">{profile.name}</span>.</> : <>Your chart is a <span className="text-iridescent italic">field of potential</span>.</>}
+          </h1>
+          <p className="mt-5 max-w-xl text-lg text-muted-foreground">
+            Every placement is a superposition of possibilities. Awareness is the observer that collapses unconscious pattern into conscious choice.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link to="/chart" className="rounded-full bg-primary px-6 py-3 font-medium text-primary-foreground">{chart ? "Open my chart" : "Cast my natal chart"}</Link>
+            <Link to="/astrologer" className="rounded-full border border-border px-6 py-3 hover:bg-secondary">Ask the Astrologer</Link>
+          </div>
+          {big3 && (
+            <div className="mt-8 flex flex-wrap gap-3">
+              {big3.map(([k, lon]) => (
+                <div key={k} className="glass rounded-xl px-4 py-2 text-sm"><span className="text-muted-foreground">{k}</span> <span className="font-display text-lg">{SIGNS[Math.floor(lon / 30)].glyph} {fmtLon(lon)}</span></div>
+              ))}
+            </div>
+          )}
+        </div>
+        <img src={mark} alt="Golden crescent cradling an amethyst eye above the Chiron glyph" width={816} height={816} className="mx-auto w-72 drop-shadow-[0_0_60px_var(--amethyst)] md:w-96" />
+      </section>
+      <MoonCard />
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {MODULES.map((m) => (
+          <Link key={m.to} to={m.to} className="glass group rounded-2xl p-6 transition-transform hover:-translate-y-1">
+            <h2 className="font-display text-2xl group-hover:text-primary">{m.t}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{m.d}</p>
+          </Link>
+        ))}
+      </section>
     </div>
   );
 }

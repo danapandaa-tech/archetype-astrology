@@ -10,33 +10,180 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ArchetypesRouteImport } from './routes/archetypes'
+import { Route as ChartRouteImport } from './routes/chart'
+import { Route as ChironRouteImport } from './routes/chiron'
+import { Route as DreamsRouteImport } from './routes/dreams'
+import { Route as JournalRouteImport } from './routes/journal'
+import { Route as MoonRouteImport } from './routes/moon'
+import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as TransitsRouteImport } from './routes/transits'
+import { Route as ApiAstrologerRouteImport } from './routes/api/astrologer'
+import { Route as AstrologerIndexRouteImport } from './routes/astrologer.index'
+import { Route as AstrologerThreadIdRouteImport } from './routes/astrologer.$threadId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArchetypesRoute = ArchetypesRouteImport.update({
+  id: '/archetypes',
+  path: '/archetypes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChartRoute = ChartRouteImport.update({
+  id: '/chart',
+  path: '/chart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChironRoute = ChironRouteImport.update({
+  id: '/chiron',
+  path: '/chiron',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DreamsRoute = DreamsRouteImport.update({
+  id: '/dreams',
+  path: '/dreams',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JournalRoute = JournalRouteImport.update({
+  id: '/journal',
+  path: '/journal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MoonRoute = MoonRouteImport.update({
+  id: '/moon',
+  path: '/moon',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TransitsRoute = TransitsRouteImport.update({
+  id: '/transits',
+  path: '/transits',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAstrologerRoute = ApiAstrologerRouteImport.update({
+  id: '/api/astrologer',
+  path: '/api/astrologer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AstrologerIndexRoute = AstrologerIndexRouteImport.update({
+  id: '/astrologer/',
+  path: '/astrologer/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AstrologerThreadIdRoute = AstrologerThreadIdRouteImport.update({
+  id: '/astrologer/$threadId',
+  path: '/astrologer/$threadId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/archetypes': typeof ArchetypesRoute
+  '/chart': typeof ChartRoute
+  '/chiron': typeof ChironRoute
+  '/dreams': typeof DreamsRoute
+  '/journal': typeof JournalRoute
+  '/moon': typeof MoonRoute
+  '/profile': typeof ProfileRoute
+  '/transits': typeof TransitsRoute
+  '/api/astrologer': typeof ApiAstrologerRoute
+  '/astrologer/$threadId': typeof AstrologerThreadIdRoute
+  '/astrologer/': typeof AstrologerIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/archetypes': typeof ArchetypesRoute
+  '/chart': typeof ChartRoute
+  '/chiron': typeof ChironRoute
+  '/dreams': typeof DreamsRoute
+  '/journal': typeof JournalRoute
+  '/moon': typeof MoonRoute
+  '/profile': typeof ProfileRoute
+  '/transits': typeof TransitsRoute
+  '/api/astrologer': typeof ApiAstrologerRoute
+  '/astrologer/$threadId': typeof AstrologerThreadIdRoute
+  '/astrologer': typeof AstrologerIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/archetypes': typeof ArchetypesRoute
+  '/chart': typeof ChartRoute
+  '/chiron': typeof ChironRoute
+  '/dreams': typeof DreamsRoute
+  '/journal': typeof JournalRoute
+  '/moon': typeof MoonRoute
+  '/profile': typeof ProfileRoute
+  '/transits': typeof TransitsRoute
+  '/api/astrologer': typeof ApiAstrologerRoute
+  '/astrologer/$threadId': typeof AstrologerThreadIdRoute
+  '/astrologer/': typeof AstrologerIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/archetypes'
+    | '/chart'
+    | '/chiron'
+    | '/dreams'
+    | '/journal'
+    | '/moon'
+    | '/profile'
+    | '/transits'
+    | '/api/astrologer'
+    | '/astrologer/$threadId'
+    | '/astrologer/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/archetypes'
+    | '/chart'
+    | '/chiron'
+    | '/dreams'
+    | '/journal'
+    | '/moon'
+    | '/profile'
+    | '/transits'
+    | '/api/astrologer'
+    | '/astrologer/$threadId'
+    | '/astrologer'
+  id:
+    | '__root__'
+    | '/'
+    | '/archetypes'
+    | '/chart'
+    | '/chiron'
+    | '/dreams'
+    | '/journal'
+    | '/moon'
+    | '/profile'
+    | '/transits'
+    | '/api/astrologer'
+    | '/astrologer/$threadId'
+    | '/astrologer/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ArchetypesRoute: typeof ArchetypesRoute
+  ChartRoute: typeof ChartRoute
+  ChironRoute: typeof ChironRoute
+  DreamsRoute: typeof DreamsRoute
+  JournalRoute: typeof JournalRoute
+  MoonRoute: typeof MoonRoute
+  ProfileRoute: typeof ProfileRoute
+  TransitsRoute: typeof TransitsRoute
+  ApiAstrologerRoute: typeof ApiAstrologerRoute
+  AstrologerThreadIdRoute: typeof AstrologerThreadIdRoute
+  AstrologerIndexRoute: typeof AstrologerIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +195,99 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/archetypes': {
+      id: '/archetypes'
+      path: '/archetypes'
+      fullPath: '/archetypes'
+      preLoaderRoute: typeof ArchetypesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chart': {
+      id: '/chart'
+      path: '/chart'
+      fullPath: '/chart'
+      preLoaderRoute: typeof ChartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chiron': {
+      id: '/chiron'
+      path: '/chiron'
+      fullPath: '/chiron'
+      preLoaderRoute: typeof ChironRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dreams': {
+      id: '/dreams'
+      path: '/dreams'
+      fullPath: '/dreams'
+      preLoaderRoute: typeof DreamsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/journal': {
+      id: '/journal'
+      path: '/journal'
+      fullPath: '/journal'
+      preLoaderRoute: typeof JournalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/moon': {
+      id: '/moon'
+      path: '/moon'
+      fullPath: '/moon'
+      preLoaderRoute: typeof MoonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/transits': {
+      id: '/transits'
+      path: '/transits'
+      fullPath: '/transits'
+      preLoaderRoute: typeof TransitsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/astrologer': {
+      id: '/api/astrologer'
+      path: '/api/astrologer'
+      fullPath: '/api/astrologer'
+      preLoaderRoute: typeof ApiAstrologerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/astrologer/': {
+      id: '/astrologer/'
+      path: '/astrologer'
+      fullPath: '/astrologer/'
+      preLoaderRoute: typeof AstrologerIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/astrologer/$threadId': {
+      id: '/astrologer/$threadId'
+      path: '/astrologer/$threadId'
+      fullPath: '/astrologer/$threadId'
+      preLoaderRoute: typeof AstrologerThreadIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ArchetypesRoute: ArchetypesRoute,
+  ChartRoute: ChartRoute,
+  ChironRoute: ChironRoute,
+  DreamsRoute: DreamsRoute,
+  JournalRoute: JournalRoute,
+  MoonRoute: MoonRoute,
+  ProfileRoute: ProfileRoute,
+  TransitsRoute: TransitsRoute,
+  ApiAstrologerRoute: ApiAstrologerRoute,
+  AstrologerThreadIdRoute: AstrologerThreadIdRoute,
+  AstrologerIndexRoute: AstrologerIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

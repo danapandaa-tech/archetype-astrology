@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- All user data (charts, journal, dreams, quiz results, chat threads, profile) lives in browser localStorage via `src/lib/store.ts` `useLocal` hooks — the user chose browser-only storage, no accounts.
+- Astronomy is computed client-side in `src/lib/astro.ts` with astronomy-engine; Chiron uses Keplerian elements (no ephemeris lib in workers). Equal houses from the Ascendant.
+- AI calls go through the server route `src/routes/api/astrologer.ts` (streams plain-text deltas); prompts stay server-side, client sends chart context.
+- Astrologer threads each have a URL `/astrologer/$threadId`; thread state is derived from the route param.

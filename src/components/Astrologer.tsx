@@ -1,0 +1,136 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import { Plus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import type { ChatStatus } from "ai";
+import mark from "@/assets/oracle-mark.png";
+import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
+import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
+import { PromptInput, PromptInputFooter, PromptInputSubmit, PromptInputTextarea } from "@/components/ai-elements/prompt-input";
+import { Shimmer } from "@/components/ai-elements/shimmer";
+import { Button } from "@/components/ui/button";
+import { buildContext } from "@/lib/context";
+import { streamAstrologer } from "@/lib/stream-chat";
+import { uid, useActiveChart, useThreads, type ChatMsg, type Thread } from "@/lib/store";
+
+const STARTERS = [
+  "What is my Chiron teaching me right now?",
+  "How do Uranus, Neptune and Pluto shape my soul's evolution?",
+  "Which transits are most alive for me this month?",
+  "What shadow patterns does my chart reveal in relationships?",
+];
+
+export function useNewThread() {
+  const [, setThreads] = useThreads();
+  const navigate = useNavigate();
+  return () => {
+    const t: Thread = { id: uid(), title: "New conversation", updatedAt: Date.now(), messages: [] };
+    setThreads((ts) => [t, ...ts]);
+    void navigate({ to: "/astrologer/$threadId", params: { threadId: t.id } });
+  };
+}
+
+export function ThreadList({ activeId }: { activeId?: string }) {
+  const [threads, setThreads] = useThreads();
+  const newThread = useNewThread();
+  const navigate = useNavigate();
+  return (
+    <aside className="glass flex flex-col gap-2 rounded-2xl p-3 lg:h-[calc(100vh-10rem)]">
+      <Button onClick={newThread} className="w-full"><Plus className="h-4 w-4" /> New conversation</Button>
+      <div className="flex gap-2 overflow-x-auto lg:flex-col lg:overflow-y-auto">
+        {[...threads].sort((a, b) => b.updatedAt - a.updatedAt).map((t) => (
+          <div key={t.id} className={`group flex shrink-0 items-center rounded-lg lg:shrink ${t.id === activeId ? "bg-secondary" : "hover:bg-muted"}`}>
+            <Link to="/astrologer/$threadId" params={{ threadId: t.id }} className="min-w-0 flex-1 truncate px-3 py-2 text-sm">{t.title}</Link>
+            <button aria-label={`Delete ${t.title}`} className="px-2 text-muted-foreground opacity-60 hover:text-destructive group-hover:opacity-100"
+              onClick={() => { setThreads((ts) => ts.filter((x) => x.id !== t.id)); if (t.id === activeId) void navigate({ to: "/astrologer" }); }}>
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </aside>
+  );
+}
+
+export function AstrologerIdentity() {
+  return (
+    <div className="flex flex-col items-center py-8 text-center">
+      <img src={mark} alt="The Quantum Astrologer" width={120} height={120} className="h-28 w-28 drop-shadow-[0_0_30px_var(--amethyst)]" />
+      <h2 className="mt-3 font-display text-3xl">The Quantum Astrologer</h2>
+      <p className="mt-1 max-w-md text-sm text-muted-foreground">Ask about your chart, Chiron's lessons, relationships or today's transits. I can see the chart you've saved.</p>
+    </div>
+  );
+}
+
+export function ChatWindow({ thread }: { thread: Thread }) {
+  const [, setThreads] = useThreads();
+  const { chart } = useActiveChart();
+  const [messages, setMessages] = useState<ChatMsg[]>(thread.messages);
+  const [status, setStatus] = useState<ChatStatus>("ready");
+  const [text, setText] = useState("");
+  const abort = useRef<AbortController | null>(null);
+  const taRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { taRef.current?.focus(); }, [status]);
+
+  const persist = (msgs: ChatMsg[]) =>
+    setThreads((ts) => ts.map((t) => t.id === thread.id ? { ...t, messages: msgs, updatedAt: Date.now(), title: t.title === "New conversation" && msgs[0] ? msgs[0].parts[0].text.slice(0, 48) : t.title } : t));
+
+  const send = async (content: string) => {
+    if (!content.trim() || status === "submitted" || status === "streaming") return;
+    const user: ChatMsg = { id: uid(), role: "user", parts: [{ type: "text", text: content.trim() }] };
+    const base = [...messages, user];
+    setMessages(base); setText(""); setStatus("submitted");
+    const ac = new AbortController(); abort.current = ac;
+    const asst: ChatMsg = { id: uid(), role: "assistant", parts: [{ type: "text", text: "" }] };
+    let acc = "";
+    try {
+      await streamAstrologer(
+        { mode: "astrologer", context: buildContext(chart), messages: base.map((m) => ({ role: m.role, content: m.parts[0].text })) },
+        (d) => { acc += d; setStatus("streaming"); setMessages([...base, { ...asst, parts: [{ type: "text", text: acc }] }]); },
+        ac.signal,
+      );
+      const final = [...base, { ...asst, parts: [{ type: "text" as const, text: acc }] }];
+      setMessages(final); persist(final); setStatus("ready");
+    } catch (e) {
+      if (acc) { const partial = [...base, { ...asst, parts: [{ type: "text" as const, text: acc }] }]; setMessages(partial); persist(partial); }
+      else persist(base);
+      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error ? e.message : "Something went wrong");
+      setStatus("ready");
+    }
+  };
+
+  return (
+    <div className="glass flex h-[calc(100vh-10rem)] min-h-[520px] flex-col rounded-2xl">
+      <Conversation className="flex-1">
+        <ConversationContent>
+          {messages.length === 0 && (
+            <>
+              <AstrologerIdentity />
+              <div className="mx-auto grid max-w-2xl gap-2 sm:grid-cols-2">
+                {STARTERS.map((s) => <button key={s} onClick={() => send(s)} className="rounded-xl border border-border px-4 py-3 text-left text-sm hover:border-primary hover:bg-secondary">{s}</button>)}
+              </div>
+              {!chart && <p className="text-center text-xs text-muted-foreground">Tip: <Link to="/chart" className="text-primary underline">cast your chart</Link> so I can read your placements.</p>}
+            </>
+          )}
+          {messages.map((m) => (
+            <Message key={m.id} from={m.role}>
+              <MessageContent className={m.role === "user" ? "group-[.is-user]:bg-primary group-[.is-user]:text-primary-foreground" : ""}>
+                {m.role === "assistant" ? <MessageResponse>{m.parts.map((p) => p.text).join("")}</MessageResponse> : m.parts.map((p, i) => <p key={i} className="whitespace-pre-wrap">{p.text}</p>)}
+              </MessageContent>
+            </Message>
+          ))}
+          {status === "submitted" && <Shimmer className="text-sm">Consulting the stars…</Shimmer>}
+        </ConversationContent>
+        <ConversationScrollButton />
+      </Conversation>
+      <div className="p-3">
+        <PromptInput onSubmit={(msg) => send(msg.text ?? "")}>
+          <PromptInputTextarea ref={taRef} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask the Quantum Astrologer…" />
+          <PromptInputFooter className="justify-end">
+            <PromptInputSubmit status={status} disabled={!text.trim() && status === "ready"} onStop={() => abort.current?.abort()} />
+          </PromptInputFooter>
+        </PromptInput>
+      </div>
+    </div>
+  );
+}

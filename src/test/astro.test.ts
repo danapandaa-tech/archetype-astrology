@@ -31,3 +31,24 @@ describe("chart engine", () => {
     expect(c.positions.find((p) => p.key === "Chiron")!.sign).toBe(8);
   });
 });
+
+describe("house systems and Chiron precision", () => {
+  const b = { date: "1990-07-15", time: "14:30", lat: 40.7128, lon: -74.006, tz: "America/New_York" };
+  it("Placidus cusp 1 equals the Ascendant and cusp 10 the Midheaven", () => {
+    const c = computeChart(b, "placidus");
+    expect(c.houses[0]).toBeCloseTo(c.asc, 6);
+    expect(c.houses[9]).toBeCloseTo(c.mc, 6);
+  });
+  it("Placidus cusps differ from Equal cusps at mid latitudes", () => {
+    const p = computeChart(b, "placidus"), e = computeChart(b, "equal");
+    expect(Math.abs(p.houses[1] - e.houses[1])).toBeGreaterThan(1);
+  });
+  it("falls back to Equal House above the polar circle", () => {
+    expect(computeChart({ ...b, lat: 70 }, "placidus").houseFallback).toBe(true);
+  });
+  it("matches JPL for Chiron at 2018-04-17 (≈0°00′ Aries ingress) within 0.05°", () => {
+    const c = computeChart({ date: "2018-04-17", time: "00:00", lat: 0, lon: 0, tz: "UTC" });
+    const lon = c.positions.find((p) => p.key === "Chiron")!.lon;
+    expect(Math.abs(lon - 359.9814)).toBeLessThan(0.05);
+  });
+});

@@ -4,10 +4,10 @@ import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { PageTitle } from "@/components/SiteHeader";
 import { ChartWheel } from "@/components/ChartWheel";
-import { computeChart, fmtLon, PLANETS, SIGNS, ASPECTS, type BirthData } from "@/lib/astro";
+import { computeChart, fmtLon, PLANETS, SIGNS, ASPECTS, HOUSE_SYSTEMS, type BirthData } from "@/lib/astro";
 import { placementReading, ASPECT_MEANING, ordinal } from "@/lib/interpret";
 import { searchPlaces, type Place } from "@/lib/geo";
-import { uid, useActiveChart, useActiveChartId, useCharts } from "@/lib/store";
+import { uid, useActiveChart, useActiveChartId, useCharts, useHouseSystem } from "@/lib/store";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -67,7 +67,8 @@ function ChartPage() {
   const [charts, setCharts] = useCharts();
   const [activeId, setActive] = useActiveChartId();
   const [adding, setAdding] = useState(false);
-  const c = useMemo(() => (b ? computeChart(b) : null), [b]);
+  const [system, setSystem] = useHouseSystem();
+  const c = useMemo(() => (b ? computeChart(b, system) : null), [b, system]);
   if (!ready) return null;
   return (
     <div>
@@ -91,6 +92,14 @@ function ChartPage() {
           <div className="grid gap-8 lg:grid-cols-[480px_1fr]">
             <div className="glass flex items-center justify-center rounded-2xl p-4"><ChartWheel chart={c} /></div>
             <div className="glass overflow-x-auto rounded-2xl p-5">
+              <div className="mb-4 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="House system">
+                <span className="text-xs uppercase tracking-widest text-muted-foreground">House system</span>
+                {HOUSE_SYSTEMS.map((h) => (
+                  <button key={h.id} role="radio" aria-checked={system === h.id} onClick={() => setSystem(h.id)}
+                    className={`rounded-full border px-3 py-1 text-sm transition-colors ${system === h.id ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}>{h.label}</button>
+                ))}
+              </div>
+              {c.houseFallback && <p className="mb-3 text-xs text-destructive">Placidus can't be calculated this close to the poles, so Equal House is shown.</p>}
               <table className="w-full text-sm">
                 <thead><tr className="text-left text-xs uppercase tracking-widest text-primary"><th className="pb-2">Point</th><th>Position</th><th>House</th></tr></thead>
                 <tbody>
@@ -105,7 +114,8 @@ function ChartPage() {
                   <tr className="border-t border-border"><td className="py-2">MC Midheaven</td><td>{fmtLon(c.mc)}</td><td>—</td></tr>
                 </tbody>
               </table>
-              <p className="mt-3 text-xs text-muted-foreground">Tropical zodiac · equal houses from the Ascendant · Chiron approximated to about 1°.</p>
+              <div className="mt-4 grid grid-cols-3 gap-1 text-xs text-muted-foreground sm:grid-cols-4">{c.houses.map((h, i) => <span key={i}>{ordinal(i + 1)}: {fmtLon(h)}</span>)}</div>
+              <p className="mt-3 text-xs text-muted-foreground">Tropical zodiac · {c.houseSystem === "placidus" ? "Placidus" : "Equal House"} cusps · Chiron from NASA JPL Horizons data.</p>
             </div>
           </div>
           <section>

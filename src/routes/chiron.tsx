@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { PageTitle, NeedChart } from "@/components/SiteHeader";
 import { computeChart, fmtLon, ASPECTS, transitAspects } from "@/lib/astro";
 import { CHIRON_SIGN, CHIRON_HOUSE, CHIRON_PRACTICES, ASPECT_MEANING, ordinal } from "@/lib/interpret";
-import { useActiveChart } from "@/lib/store";
+import { useActiveChart, useHouseSystem } from "@/lib/store";
 
 export const Route = createFileRoute("/chiron")({
   head: () => ({ meta: [{ title: "Chiron Healing Sanctuary — Archetype Astrology" }, { name: "description", content: "Explore your Chiron placement: the sacred wound, its childhood roots and the healing gift it becomes." }, { property: "og:title", content: "Chiron Healing Sanctuary — Archetype Astrology" }, { property: "og:description", content: "Explore your Chiron placement: the sacred wound, its childhood roots and the healing gift it becomes." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -12,7 +12,8 @@ export const Route = createFileRoute("/chiron")({
 
 function Chiron() {
   const { chart, ready } = useActiveChart();
-  const c = useMemo(() => (chart ? computeChart(chart) : null), [chart]);
+  const [system] = useHouseSystem();
+  const c = useMemo(() => (chart ? computeChart(chart, system) : null), [chart, system]);
   if (!ready) return null;
   const ch = c?.positions.find((p) => p.key === "Chiron");
   const asp = c?.aspects.filter((a) => a.a === "Chiron" || a.b === "Chiron") ?? [];

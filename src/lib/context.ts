@@ -1,11 +1,11 @@
-import { chartSummary, computeChart, lunarPhase, transitAspects, fmtLon, type BirthData } from "./astro";
+import { type HouseSystem, chartSummary, computeChart, lunarPhase, transitAspects, fmtLon, type BirthData } from "./astro";
 
-export function buildContext(b: BirthData | null, extra?: string) {
+export function buildContext(b: BirthData | null, extra?: string, system: HouseSystem = "placidus") {
   const now = new Date();
   const m = lunarPhase(now);
   const parts = [`Today is ${now.toDateString()}. Moon: ${m.phase.name}, ${Math.round(m.illum * 100)}% lit, in ${m.moonSign.name}.`];
   if (b) {
-    const c = computeChart(b);
+    const c = computeChart(b, system);
     parts.push(chartSummary(b, c));
     const t = transitAspects(c, now);
     parts.push("Current transit positions: " + t.transits.map((p) => `${p.key} ${fmtLon(p.lon)}${p.retro && p.key !== "North Node" ? " Rx" : ""}`).join("; "));

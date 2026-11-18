@@ -1,4 +1,5 @@
 import * as A from "astronomy-engine";
+import { CHIRON_DELTAS, CHIRON_START_MS, CHIRON_STEP_DAYS } from "./chiron-ephemeris";
 
 export const SIGNS = [
   { name: "Aries", glyph: "♈", element: "Fire", mode: "Cardinal", archetype: "the Warrior-Initiator" },
@@ -62,7 +63,9 @@ export type Chart = {
   positions: Position[];
   asc: number;
   mc: number;
-  houses: number[]; // cusp longitudes (equal houses from ASC)
+  houses: number[]; // cusp longitudes, house 1 first
+  houseSystem: HouseSystem;
+  houseFallback?: boolean; // Placidus impossible at this latitude; equal used
   aspects: Aspect[];
 };
 
@@ -110,21 +113,36 @@ const BODY: Partial<Record<PlanetKey, A.Body>> = {
   Neptune: A.Body.Neptune, Pluto: A.Body.Pluto,
 };
 
-/** Approximate Chiron via Keplerian elements (J2000 ecliptic). Accurate to ~1–2°. */
-function chironHelio(date: Date) {
+let chironUnwrapped: number[] | null = null;
+/** Chiron from the NASA JPL Horizons table (1900–2100), 4-point Lagrange interpolation. */
+export function chironLongitude(date: Date): number | null {
+  if (!chironUnwrapped) {
+    let acc = 0;
+    chironUnwrapped = CHIRON_DELTAS.map((d) => (acc += d) / 1000);
+  }
+  const t = (date.getTime() - CHIRON_START_MS) / (CHIRON_STEP_DAYS * 86400000);
+  const i = Math.floor(t);
+  if (i < 1 || i + 2 >= chironUnwrapped.length) return null;
+  const f = t - i, y = chironUnwrapped;
+  const [y0, y1, y2, y3] = [y[i - 1], y[i], y[i + 1], y[i + 2]];
+  const v = y0 * (-f * (f - 1) * (f - 2)) / 6 + y1 * ((f + 1) * (f - 1) * (f - 2)) / 2 + y2 * (-(f + 1) * f * (f - 2)) / 2 + y3 * ((f + 1) * f * (f - 1)) / 6;
+  return norm(v);
+}
+
+/** Fallback outside 1900–2100: Keplerian approximation (~1–2°). */
+function chironKepler(date: Date) {
   const jd = date.getTime() / 86400000 + 2440587.5;
   const a = 13.6483, e = 0.37911, i = rad(6.9349), O = rad(209.2999), w = rad(339.2537);
-  const Tp = 2450128.0; // perihelion 1996-02-14
   const n = 360 / (Math.sqrt(a ** 3) * 365.25);
-  const M = rad(norm(n * (jd - Tp)));
+  const M = rad(norm(n * (jd - 2450128.0)));
   let E = M;
   for (let k = 0; k < 30; k++) E = E - (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
   const xv = a * (Math.cos(E) - e), yv = a * Math.sqrt(1 - e * e) * Math.sin(E);
   const v = Math.atan2(yv, xv), r = Math.hypot(xv, yv);
   const x = r * (Math.cos(O) * Math.cos(v + w) - Math.sin(O) * Math.sin(v + w) * Math.cos(i));
   const y = r * (Math.sin(O) * Math.cos(v + w) + Math.cos(O) * Math.sin(v + w) * Math.cos(i));
-  const z = r * Math.sin(v + w) * Math.sin(i);
-  return { x, y, z };
+  const earth = A.Ecliptic(A.HelioVector(A.Body.Earth, date)).vec;
+  return norm(deg(Math.atan2(y - earth.y, x - earth.x)) + precession(date));
 }
 
 function eclLon(key: PlanetKey, date: Date): number {
@@ -133,11 +151,7 @@ function eclLon(key: PlanetKey, date: Date): number {
     const T = (date.getTime() / 86400000 + 2440587.5 - 2451545) / 36525;
     return norm(125.04452 - 1934.136261 * T);
   }
-  if (key === "Chiron") {
-    const c = chironHelio(date);
-    const earth = A.Ecliptic(A.HelioVector(A.Body.Earth, date)).vec;
-    return norm(deg(Math.atan2(c.y - earth.y, c.x - earth.x)) + p);
-  }
+  if (key === "Chiron") return chironLongitude(date) ?? chironKepler(date);
   if (key === "Sun") return norm(A.SunPosition(date).elon);
   if (key === "Moon") return norm(A.EclipticGeoMoon(date).lon);
   const vec = A.GeoVector(BODY[key]!, date, true);
@@ -166,7 +180,46 @@ export function angles(date: Date, lat: number, lon: number) {
   let asc = norm(deg(Math.atan2(Math.cos(ramc), -(Math.sin(ramc) * Math.cos(eps) + Math.tan(rad(lat)) * Math.sin(eps)))));
   // ensure ASC is on eastern side (within 180° ahead of MC)
   if (norm(asc - mc) > 180) asc = norm(asc + 180);
-  return { asc, mc };
+  return { asc, mc, ramc: deg(ramc), eps: deg(eps) };
+}
+
+export type HouseSystem = "equal" | "placidus";
+export const HOUSE_SYSTEMS: { id: HouseSystem; label: string }[] = [
+  { id: "placidus", label: "Placidus" },
+  { id: "equal", label: "Equal House" },
+];
+
+/** Placidus cusps by iterative semi-arc division. Returns null above the polar circles. */
+export function placidusCusps(ramc: number, eps: number, lat: number, asc: number, mc: number): number[] | null {
+  if (Math.abs(lat) >= 90 - eps) return null;
+  const e = rad(eps), phi = rad(lat);
+  const cusp = (frac: number, below: boolean) => {
+    let R = ramc + (below ? 180 - 90 * frac : 90 * frac);
+    let lam = 0;
+    for (let k = 0; k < 50; k++) {
+      lam = norm(deg(Math.atan2(Math.sin(rad(R)), Math.cos(rad(R)) * Math.cos(e))));
+      const dec = Math.asin(Math.sin(e) * Math.sin(rad(lam)));
+      const x = Math.tan(phi) * Math.tan(dec);
+      if (Math.abs(x) >= 1) return NaN;
+      const ad = deg(Math.asin(x));
+      const next = below ? ramc + 180 - frac * (90 - ad) : ramc + frac * (90 + ad);
+      if (Math.abs(next - R) < 1e-7) break;
+      R = next;
+    }
+    return lam;
+  };
+  const c11 = cusp(1 / 3, false), c12 = cusp(2 / 3, false), c2 = cusp(2 / 3, true), c3 = cusp(1 / 3, true);
+  if ([c11, c12, c2, c3].some(Number.isNaN)) return null;
+  const h = [asc, c2, c3, norm(mc + 180), norm(c11 + 180), norm(c12 + 180), norm(asc + 180), norm(c2 + 180), norm(c3 + 180), mc, c11, c12];
+  return h;
+}
+
+export function houseOf(lon: number, cusps: number[]) {
+  for (let i = 0; i < 12; i++) {
+    const start = cusps[i], end = cusps[(i + 1) % 12];
+    if (norm(lon - start) < norm(end - start)) return i + 1;
+  }
+  return 1;
 }
 
 export function angularDistance(a: number, b: number) {
@@ -183,12 +236,13 @@ export function findAspect(a: number, b: number) {
   return null;
 }
 
-export function computeChart(b: Pick<BirthData, "date" | "time" | "lat" | "lon" | "tz">): Chart {
+export function computeChart(b: Pick<BirthData, "date" | "time" | "lat" | "lon" | "tz">, system: HouseSystem = "placidus"): Chart {
   const utc = zonedToUtc(b.date, b.time, b.tz);
   const positions = planetPositions(utc);
-  const { asc, mc } = angles(utc, b.lat, b.lon);
-  const houses = Array.from({ length: 12 }, (_, i) => norm(asc + i * 30));
-  for (const p of positions) p.house = Math.floor(norm(p.lon - asc) / 30) + 1;
+  const { asc, mc, ramc, eps } = angles(utc, b.lat, b.lon);
+  const plac = system === "placidus" ? placidusCusps(ramc, eps, b.lat, asc, mc) : null;
+  const houses = plac ?? Array.from({ length: 12 }, (_, i) => norm(asc + i * 30));
+  for (const p of positions) p.house = houseOf(p.lon, houses);
   const aspects: Aspect[] = [];
   const pts: { k: Aspect["a"]; lon: number }[] = [
     ...positions.filter((p) => p.key !== "North Node").map((p) => ({ k: p.key, lon: p.lon })),
@@ -200,7 +254,7 @@ export function computeChart(b: Pick<BirthData, "date" | "time" | "lat" | "lon" 
       if (f) aspects.push({ a: pts[i].k, b: pts[j].k, type: f.type, orb: f.orb });
     }
   aspects.sort((x, y) => x.orb - y.orb);
-  return { utc: utc.toISOString(), positions, asc, mc, houses, aspects };
+  return { utc: utc.toISOString(), positions, asc, mc, houses, aspects, houseSystem: plac ? "placidus" : "equal", houseFallback: system === "placidus" && !plac };
 }
 
 export function transitAspects(natal: Chart, now = new Date()) {
@@ -242,5 +296,5 @@ export function chartSummary(b: BirthData, c: Chart) {
   const lines = c.positions.map((p) => `${p.key}: ${fmtLon(p.lon)}${p.house ? `, house ${p.house}` : ""}${p.retro && p.key !== "North Node" ? " (Rx)" : ""}`);
   lines.push(`Ascendant: ${fmtLon(c.asc)}`, `Midheaven: ${fmtLon(c.mc)}`);
   const asp = c.aspects.slice(0, 18).map((a) => `${a.a} ${a.type} ${a.b} (orb ${a.orb.toFixed(1)}°)`);
-  return `Natal chart of ${b.name} — born ${b.date} ${b.time} in ${b.place} (${b.tz}). Equal houses.\n${lines.join("\n")}\nKey aspects:\n${asp.join("\n")}`;
+  return `Natal chart of ${b.name} — born ${b.date} ${b.time} in ${b.place} (${b.tz}). ${c.houseSystem === "placidus" ? "Placidus" : "Equal"} houses.\n${lines.join("\n")}\nKey aspects:\n${asp.join("\n")}`;
 }

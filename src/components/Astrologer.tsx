@@ -11,7 +11,7 @@ import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Button } from "@/components/ui/button";
 import { buildContext } from "@/lib/context";
 import { streamAstrologer } from "@/lib/stream-chat";
-import { uid, useActiveChart, useThreads, type ChatMsg, type Thread } from "@/lib/store";
+import { uid, useActiveChart, useHouseSystem, useThreads, type ChatMsg, type Thread } from "@/lib/store";
 
 const STARTERS = [
   "What is my Chiron teaching me right now?",
@@ -65,6 +65,7 @@ export function AstrologerIdentity() {
 export function ChatWindow({ thread }: { thread: Thread }) {
   const [, setThreads] = useThreads();
   const { chart } = useActiveChart();
+  const [system] = useHouseSystem();
   const [messages, setMessages] = useState<ChatMsg[]>(thread.messages);
   const [status, setStatus] = useState<ChatStatus>("ready");
   const [text, setText] = useState("");
@@ -85,7 +86,7 @@ export function ChatWindow({ thread }: { thread: Thread }) {
     let acc = "";
     try {
       await streamAstrologer(
-        { mode: "astrologer", context: buildContext(chart), messages: base.map((m) => ({ role: m.role, content: m.parts[0].text })) },
+        { mode: "astrologer", context: buildContext(chart, undefined, system), messages: base.map((m) => ({ role: m.role, content: m.parts[0].text })) },
         (d) => { acc += d; setStatus("streaming"); setMessages([...base, { ...asst, parts: [{ type: "text", text: acc }] }]); },
         ac.signal,
       );

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { BirthData } from "./astro";
+import type { BirthData, HouseSystem } from "./astro";
 import type { QuizResult } from "./archetypes";
 
 const EVT = "aa-store";
@@ -68,3 +68,5 @@ export function useActiveChart() {
   const chart = charts.find((c) => c.id === activeId) ?? charts[0] ?? null;
   return { chart, ready };
 }
+
+export const useHouseSystem = () => useLocal<HouseSystem>("aa.houseSystem", "placidus");

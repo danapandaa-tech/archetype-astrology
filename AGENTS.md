@@ -31,6 +31,6 @@ use the editor.
 
 ## Project rules
 - All user data (charts, journal, dreams, quiz results, chat threads, profile) lives in browser localStorage via `src/lib/store.ts` `useLocal` hooks — the user chose browser-only storage, no accounts.
-- Astronomy is computed client-side in `src/lib/astro.ts` with astronomy-engine; Chiron uses Keplerian elements (no ephemeris lib in workers). Equal houses from the Ascendant.
+- Astronomy is computed client-side in `src/lib/astro.ts` with astronomy-engine; Chiron is interpolated from an embedded JPL Horizons table (`src/lib/chiron-ephemeris.ts`, 1900–2100), Keplerian fallback outside it. House system is user-selectable (Placidus default, Equal fallback near poles).
 - AI calls go through the server route `src/routes/api/astrologer.ts` (streams plain-text deltas); prompts stay server-side, client sends chart context.
 - Astrologer threads each have a URL `/astrologer/$threadId`; thread state is derived from the route param.

@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { detectSymbols } from "@/lib/interpret";
 import { buildContext } from "@/lib/context";
 import { streamAstrologer } from "@/lib/stream-chat";
-import { uid, useActiveChart, useDreams, type Dream } from "@/lib/store";
+import { uid, useActiveChart, useDreams, useHouseSystem, type Dream } from "@/lib/store";
 
 export const Route = createFileRoute("/dreams")({
   head: () => ({ meta: [{ title: "Dream Interpreter — Archetype Astrology" }, { name: "description", content: "Log dreams and decode archetypal symbols — Shadow, Anima/Animus, Self — woven with your current transits." }, { property: "og:title", content: "Dream Interpreter — Archetype Astrology" }, { property: "og:description", content: "Log dreams and decode archetypal symbols — Shadow, Anima/Animus, Self — woven with your current transits." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -21,6 +21,7 @@ export const Route = createFileRoute("/dreams")({
 function Dreams() {
   const [dreams, setDreams] = useDreams();
   const { chart } = useActiveChart();
+  const [system] = useHouseSystem();
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -32,7 +33,7 @@ function Dreams() {
     let acc = "";
     try {
       const recent = dreams.filter((x) => x.id !== d.id).slice(0, 5).map((x) => `${new Date(x.date).toDateString()}: ${x.title} — symbols ${x.symbols.join(", ")}`).join("\n");
-      await streamAstrologer({ mode: "dream", context: buildContext(chart, recent ? `Recent dream patterns:\n${recent}` : undefined), messages: [{ role: "user", content: `Dream "${d.title}":\n${d.text}\nDetected symbols: ${d.symbols.join(", ") || "none"}` }] }, (t) => { acc += t; setLive(acc); });
+      await streamAstrologer({ mode: "dream", context: buildContext(chart, recent ? `Recent dream patterns:\n${recent}` : undefined, system), messages: [{ role: "user", content: `Dream "${d.title}":\n${d.text}\nDetected symbols: ${d.symbols.join(", ") || "none"}` }] }, (t) => { acc += t; setLive(acc); });
       setDreams((ds) => ds.map((x) => (x.id === d.id ? { ...x, analysis: acc } : x)));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Analysis failed");

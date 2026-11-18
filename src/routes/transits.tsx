@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PageTitle, NeedChart } from "@/components/SiteHeader";
 import { MoonCard } from "@/components/MoonCard";
 import { computeChart, fmtLon, PLANETS, planetPositions, transitAspects } from "@/lib/astro";
 import { QUANTUM_FRAME } from "@/lib/interpret";
-import { useActiveChart } from "@/lib/store";
+import { useActiveChart, useHouseSystem } from "@/lib/store";
 
 export const Route = createFileRoute("/transits")({
   head: () => ({ meta: [{ title: "Quantum Transits — Archetype Astrology" }, { name: "description", content: "Today's planetary transits to your natal chart, read as a probability horizon of potentials." }, { property: "og:title", content: "Quantum Transits — Archetype Astrology" }, { property: "og:description", content: "Today's planetary transits to your natal chart, read as a probability horizon of potentials." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -13,11 +13,14 @@ export const Route = createFileRoute("/transits")({
 
 function Transits() {
   const { chart, ready } = useActiveChart();
-  const [data, setData] = useState<{ now: ReturnType<typeof planetPositions>; t: ReturnType<typeof transitAspects> | null } | null>(null);
-  useEffect(() => {
-    const now = new Date();
-    setData({ now: planetPositions(now), t: chart ? transitAspects(computeChart(chart), now) : null });
-  }, [chart]);
+  const [system] = useHouseSystem();
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => { setNow(new Date()); }, []);
+  // Derive transits synchronously from the current chart so they never lag behind it.
+  const data = useMemo(() => {
+    if (!now) return null;
+    return { now: planetPositions(now), t: chart ? transitAspects(computeChart(chart, system), now) : null };
+  }, [chart, system, now]);
   if (!ready || !data) return null;
   return (
     <div className="space-y-8">
@@ -33,12 +36,12 @@ function Transits() {
           ))}
         </div>
       </section>
-      {!chart ? <NeedChart /> : (
+      {!chart || !data.t ? <NeedChart /> : (
         <section>
           <h2 className="mb-4 font-display text-3xl">Active potentials for {chart.name}</h2>
-          {data.t!.aspects.length === 0 && <p className="text-muted-foreground">A quiet field today — a fertile time for stillness and integration.</p>}
+          {data.t.aspects.length === 0 && <p className="text-muted-foreground">A quiet field today — a fertile time for stillness and integration.</p>}
           <div className="grid gap-4 md:grid-cols-2">
-            {data.t!.aspects.map((a, i) => (
+            {data.t.aspects.map((a, i) => (
               <div key={i} className={`glass rounded-2xl p-5 ${["Uranus", "Neptune", "Pluto", "Chiron"].includes(a.transit.key) ? "ring-1 ring-amethyst/50" : ""}`}>
                 <p className="text-xs uppercase tracking-widest text-primary">{a.type} · orb {a.orb.toFixed(1)}°</p>
                 <p className="mt-1 font-display text-xl">Transit {a.transit.key} → natal {a.natal}</p>

@@ -63,7 +63,7 @@
   --secondary: oklch(0.27 0.07 295);
   --secondary-foreground: oklch(0.94 0.02 85);
   --muted: oklch(0.23 0.04 288);
-  --muted-foreground: oklch(0.72 0.04 290);
+  --muted-foreground: oklch(0.81 0.025 290);
   --accent: oklch(0.32 0.1 300);
   --accent-foreground: oklch(0.96 0.02 85);
   --destructive: oklch(0.65 0.2 25);
@@ -76,6 +76,8 @@
   --nebula: oklch(0.72 0.12 220);
   --gradient-iridescent: linear-gradient(120deg, var(--gold), var(--amethyst) 50%, var(--nebula));
   --shadow-glow: 0 0 40px -10px color-mix(in oklab, var(--amethyst) 60%, transparent);
+  --text-glow-rest: 0 0 12px color-mix(in oklab, var(--gold) 32%, transparent), 0 0 32px color-mix(in oklab, var(--gold) 16%, transparent);
+  --text-glow-peak: 0 0 18px color-mix(in oklab, var(--gold) 52%, transparent), 0 0 44px color-mix(in oklab, var(--gold) 26%, transparent);
 }
 
 @layer base {
@@ -92,7 +94,7 @@
     background-attachment: fixed;
     min-height: 100vh;
   }
-  h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: 0.01em; }
+  h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: 0; }
 }
 
 @utility text-iridescent {
@@ -119,3 +121,16 @@
   animation: twinkle 7s ease-in-out infinite alternate;
 }
 @keyframes twinkle { from { opacity: 0.25; } to { opacity: 0.55; } }
+
+@utility gold-breath {
+  color: var(--gold);
+  text-shadow: var(--text-glow-rest);
+  animation: gold-breathing 8s ease-in-out infinite;
+}
+@keyframes gold-breathing {
+  0%, 100% { text-shadow: var(--text-glow-rest); }
+  50% { text-shadow: var(--text-glow-peak); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gold-breath, .starfield { animation: none; }
+}

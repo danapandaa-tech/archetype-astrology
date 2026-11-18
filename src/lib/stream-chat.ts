@@ -1,11 +1,34 @@
+import { selectDemo } from "./demo-responses";
+
 export type ChatMode = "astrologer" | "dream";
+
+function pause(ms: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const cancel = () => { clearTimeout(timer); reject(new DOMException("Stopped", "AbortError")); };
+    const timer = setTimeout(() => { signal?.removeEventListener("abort", cancel); resolve(); }, ms);
+    if (signal?.aborted) cancel();
+    else signal?.addEventListener("abort", cancel, { once: true });
+  });
+}
 
 /** POSTs to the astrologer endpoint and streams back plain-text deltas. */
 export async function streamAstrologer(
   body: { mode: ChatMode; messages: { role: "user" | "assistant"; content: string }[]; context?: string },
   onDelta: (text: string) => void,
   signal?: AbortSignal,
+  live = false,
 ) {
+  if (!live || import.meta.env["VITE_AI_LIVE"] !== "true") {
+    const message = body.messages.filter((m) => m.role === "user").at(-1)?.content ?? "";
+    const response = selectDemo(body.mode, message).text;
+    await pause(240, signal);
+    for (const character of response) {
+      if (signal?.aborted) throw new DOMException("Stopped", "AbortError");
+      onDelta(character);
+      await pause(/[.!?]/.test(character) ? 65 : character === "\n" ? 35 : 5, signal);
+    }
+    return;
+  }
   const res = await fetch("/api/astrologer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
   if (!res.ok || !res.body) {
     const msg = await res.text().catch(() => "");
@@ -18,4 +41,6 @@ export async function streamAstrologer(
     if (done) break;
     onDelta(dec.decode(value, { stream: true }));
   }
+  const tail = dec.decode();
+  if (tail) onDelta(tail);
 }

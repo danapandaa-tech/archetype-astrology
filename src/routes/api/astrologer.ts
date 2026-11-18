@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { streamResponse, GatewayError } from "@lovable.dev/ai-gateway";
+import { GatewayError } from "@lovable.dev/ai-gateway";
 
 const BASE = `You are the Quantum Astrologer of "Archetype Astrology" — a wise, warm guide fluent in Jungian depth psychology, transpersonal and evolutionary astrology, and a poetic, metaphorical use of quantum language (superposition of potentials, the observer effect collapsing unconscious patterns into conscious awareness, entanglement, coherence). Be precise about astrology (signs, houses, aspects, orbs), emphasize Chiron (the Wounded Healer) and the transpersonal planets Uranus, Neptune and Pluto. Speak to the soul, not the ego; never fatalistic — always empower choice. Quantum language is metaphor, not physics claims. Use markdown with short sections; end with one reflective question or practice. Don't give medical, legal or financial advice.`;
 
@@ -11,6 +11,7 @@ export const Route = createFileRoute("/api/astrologer")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        if (import.meta.env["VITE_AI_LIVE"] !== "true") return new Response("Live AI is disabled for this demo.", { status: 403 });
         let body: Body;
         try { body = (await request.json()) as Body; } catch { return new Response("Invalid request", { status: 400 }); }
         const msgs = (body.messages ?? []).filter((m) => m && typeof m.content === "string" && m.content.trim()).slice(-24)
@@ -18,7 +19,8 @@ export const Route = createFileRoute("/api/astrologer")({
         if (!msgs.length) return new Response("No message", { status: 400 });
         const instructions = `${body.mode === "dream" ? DREAM : BASE}\n\n${body.context ? `CONTEXT (the user's saved data):\n${body.context.slice(0, 6000)}` : "The user has not saved a birth chart yet; gently invite them to create one when relevant."}`;
         try {
-          const stream = await streamResponse({ model: "openai/gpt-6-astra", instructions, input: msgs });
+          const { streamAstrologerModel } = await import("@/lib/astrologer.server");
+          const stream = await streamAstrologerModel(instructions, msgs);
           const enc = new TextEncoder();
           const out = new ReadableStream<Uint8Array>({
             async start(controller) {

@@ -4,6 +4,7 @@ import { MoonCard } from "@/components/MoonCard";
 import { useActiveChart, useProfile } from "@/lib/store";
 import { computeChart, fmtLon, SIGNS } from "@/lib/astro";
 import { useMemo } from "react";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Archetype Astrology — Archetype Astrology" }, { name: "description", content: "Depth psychology meets quantum astrology: natal charts, Chiron healing, transits, dream work and an AI astrologer." }, { property: "og:title", content: "Archetype Astrology — Archetype Astrology" }, { property: "og:description", content: "Depth psychology meets quantum astrology: natal charts, Chiron healing, transits, dream work and an AI astrologer." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -30,16 +31,16 @@ function Home() {
     <div className="space-y-12">
       <section className="grid items-center gap-10 md:grid-cols-[1.2fr_1fr]">
         <div>
-          <p className="text-xs uppercase tracking-[0.35em] text-primary">Depth psychology · Transpersonal astrology</p>
+          <p className="text-iridescent flex flex-wrap gap-x-2 gap-y-1 text-xs uppercase"><span className="whitespace-nowrap">Depth psychology</span><span aria-hidden>·</span><span className="whitespace-nowrap">Transpersonal astrology</span></p>
           <h1 className="mt-4 font-display text-5xl leading-[1.05] md:text-7xl">
-            {profile.name ? <>Welcome home, <span className="text-iridescent italic">{profile.name}</span>.</> : <>Your chart is a <span className="text-iridescent italic">field of potential</span>.</>}
+            {profile.name ? <>Welcome home, <span className="gold-breath font-semibold italic">{profile.name}</span>.</> : <>Your chart is a <span className="gold-breath font-semibold italic">field of potential</span>.</>}
           </h1>
           <p className="mt-5 max-w-xl text-lg text-muted-foreground">
             Every placement is a superposition of possibilities. Awareness is the observer that collapses unconscious pattern into conscious choice.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/chart" className="rounded-full bg-primary px-6 py-3 font-medium text-primary-foreground">{chart ? "Open my chart" : "Cast my natal chart"}</Link>
-            <Link to="/astrologer" className="rounded-full border border-border px-6 py-3 hover:bg-secondary">Ask the Astrologer</Link>
+            <Button asChild className="h-auto rounded-full px-6 py-3"><Link to="/chart">{chart ? "Open my chart" : "Cast my natal chart"}</Link></Button>
+            <Button asChild variant="outline" className="h-auto rounded-full px-6 py-3"><Link to="/astrologer">Ask the Astrologer</Link></Button>
           </div>
           {big3 && (
             <div className="mt-8 flex flex-wrap gap-3">

@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { buildContext } from "@/lib/context";
 import { streamAstrologer } from "@/lib/stream-chat";
 import { uid, useActiveChart, useHouseSystem, useThreads, type ChatMsg, type Thread } from "@/lib/store";
+import { AIModeControl, AIDemoNote } from "@/components/AIModeControl";
+import { useAIMode } from "@/lib/ai-mode";
 
 const STARTERS = [
   "What is my Chiron teaching me right now?",
@@ -37,6 +39,7 @@ export function ThreadList({ activeId }: { activeId?: string }) {
   return (
     <aside className="glass flex flex-col gap-2 rounded-2xl p-3 lg:h-[calc(100vh-10rem)]">
       <Button onClick={newThread} className="w-full"><Plus className="h-4 w-4" /> New conversation</Button>
+      <div className="flex justify-end px-1"><AIModeControl /></div>
       <div className="flex gap-2 overflow-x-auto lg:flex-col lg:overflow-y-auto">
         {[...threads].sort((a, b) => b.updatedAt - a.updatedAt).map((t) => (
           <div key={t.id} className={`group flex shrink-0 items-center rounded-lg lg:shrink ${t.id === activeId ? "bg-secondary" : "hover:bg-muted"}`}>
@@ -57,7 +60,7 @@ export function AstrologerIdentity() {
     <div className="flex flex-col items-center py-8 text-center">
       <img src={mark} alt="The Quantum Astrologer" width={120} height={120} className="h-28 w-28 drop-shadow-[0_0_30px_var(--amethyst)]" />
       <h2 className="mt-3 font-display text-3xl">The Quantum Astrologer</h2>
-      <p className="mt-1 max-w-md text-sm text-muted-foreground">Ask about your chart, Chiron's lessons, relationships or today's transits. I can see the chart you've saved.</p>
+      <p className="mt-1 max-w-md text-sm text-muted-foreground">Chiron's lessons, archetypal patterns and the field of conscious choice.</p>
     </div>
   );
 }
@@ -66,12 +69,14 @@ export function ChatWindow({ thread }: { thread: Thread }) {
   const [, setThreads] = useThreads();
   const { chart } = useActiveChart();
   const [system] = useHouseSystem();
+  const { live } = useAIMode();
   const [messages, setMessages] = useState<ChatMsg[]>(thread.messages);
   const [status, setStatus] = useState<ChatStatus>("ready");
   const [text, setText] = useState("");
   const abort = useRef<AbortController | null>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { taRef.current?.focus(); }, [status]);
+  useEffect(() => () => abort.current?.abort(), []);
 
   const persist = (msgs: ChatMsg[]) =>
     setThreads((ts) => ts.map((t) => t.id === thread.id ? { ...t, messages: msgs, updatedAt: Date.now(), title: t.title === "New conversation" && msgs[0] ? msgs[0].parts[0].text.slice(0, 48) : t.title } : t));
@@ -89,6 +94,7 @@ export function ChatWindow({ thread }: { thread: Thread }) {
         { mode: "astrologer", context: buildContext(chart, undefined, system), messages: base.map((m) => ({ role: m.role, content: m.parts[0].text })) },
         (d) => { acc += d; setStatus("streaming"); setMessages([...base, { ...asst, parts: [{ type: "text", text: acc }] }]); },
         ac.signal,
+         live,
       );
       const final = [...base, { ...asst, parts: [{ type: "text" as const, text: acc }] }];
       setMessages(final); persist(final); setStatus("ready");
@@ -108,7 +114,7 @@ export function ChatWindow({ thread }: { thread: Thread }) {
             <>
               <AstrologerIdentity />
               <div className="mx-auto grid max-w-2xl gap-2 sm:grid-cols-2">
-                {STARTERS.map((s) => <button key={s} onClick={() => send(s)} className="rounded-xl border border-border px-4 py-3 text-left text-sm hover:border-primary hover:bg-secondary">{s}</button>)}
+                {STARTERS.map((s) => <Button variant="outline" key={s} onClick={() => send(s)} className="h-auto whitespace-normal rounded-xl px-4 py-3 text-left text-sm">{s}</Button>)}
               </div>
               {!chart && <p className="text-center text-xs text-muted-foreground">Tip: <Link to="/chart" className="text-primary underline">cast your chart</Link> so I can read your placements.</p>}
             </>
@@ -120,17 +126,19 @@ export function ChatWindow({ thread }: { thread: Thread }) {
               </MessageContent>
             </Message>
           ))}
-          {status === "submitted" && <Shimmer className="text-sm">Consulting the stars…</Shimmer>}
+          {status === "submitted" && <Shimmer className="text-sm">{live ? "Consulting the stars…" : "Gathering a reflection…"}</Shimmer>}
         </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
       <div className="p-3">
         <PromptInput onSubmit={(msg) => send(msg.text ?? "")}>
           <PromptInputTextarea ref={taRef} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask the Quantum Astrologer…" />
-          <PromptInputFooter className="justify-end">
+          <PromptInputFooter className="justify-between">
+            <AIModeControl />
             <PromptInputSubmit status={status} disabled={!text.trim() && status === "ready"} onStop={() => abort.current?.abort()} />
           </PromptInputFooter>
         </PromptInput>
+        <AIDemoNote />
       </div>
     </div>
   );

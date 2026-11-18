@@ -34,3 +34,6 @@ use the editor.
 - Astronomy is computed client-side in `src/lib/astro.ts` with astronomy-engine; Chiron is interpolated from an embedded JPL Horizons table (`src/lib/chiron-ephemeris.ts`, 1900–2100), Keplerian fallback outside it. House system is user-selectable (Placidus default, Equal fallback near poles).
 - AI calls go through the server route `src/routes/api/astrologer.ts` (streams plain-text deltas); prompts stay server-side, client sends chart context.
 - Astrologer threads each have a URL `/astrologer/$threadId`; thread state is derived from the route param.
+- AI defaults to local keyword-matched demo streaming; `VITE_AI_LIVE=true` only exposes a session-scoped opt-in, and the server rejects live requests without that flag, preventing accidental public-demo costs.
+- The shared AI-mode provider spans Astrologer and Dreams; the demo library never invents chart placements, keeping prewritten reflections distinct from calculated readings.
+- Live inference sits in `src/lib/astrologer.server.ts` behind one function, dynamically imported by the route, keeping model replacement server-only.

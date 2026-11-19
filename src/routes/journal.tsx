@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { lunarPhase } from "@/lib/astro";
 import { uid, useJournal } from "@/lib/store";
+import { MOON_GROUPS as GROUPS, phaseGroup } from "@/lib/moon-groups";
 
 export const Route = createFileRoute("/journal")({
   head: () => ({ meta: [{ title: "Quantum Journal — Archetype Astrology" }, { name: "description", content: "Daily reflections woven with the lunar cycle, saved privately in your browser." }, { property: "og:title", content: "Quantum Journal — Archetype Astrology" }, { property: "og:description", content: "Daily reflections woven with the lunar cycle, saved privately in your browser." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -54,14 +55,23 @@ function Journal() {
       </div>
       <div className="space-y-4">
         {entries.length === 0 && <p className="text-muted-foreground">Your journal history will appear here.</p>}
-        {entries.map((e) => (
+        {GROUPS.map((g) => {
+          const list = entries.filter((e) => phaseGroup(e.phase) === g.id);
+          if (!list.length) return null;
+          return (
+            <section key={g.id} className="space-y-3">
+              <div className="flex items-baseline gap-3 pt-2"><h2 className="font-display text-2xl">{g.label}</h2><span className="text-xs text-muted-foreground">{list.length} · {g.note}</span></div>
+              {list.map((e) => (
           <article key={e.id} className="glass rounded-2xl p-6">
             <div className="flex justify-between gap-3 text-xs text-muted-foreground"><span>{new Date(e.date).toLocaleString()} · {e.phase} · {e.mood}</span>
               <button aria-label="Delete entry" onClick={() => setEntries((es) => es.filter((x) => x.id !== e.id))}><Trash2 className="h-4 w-4" /></button></div>
             <p className="mt-2 font-display text-lg italic text-primary">{e.prompt}</p>
             <p className="mt-2 whitespace-pre-wrap text-sm">{e.text}</p>
           </article>
-        ))}
+              ))}
+            </section>
+          );
+        })}
       </div>
     </div>
   );

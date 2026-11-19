@@ -1,4 +1,7 @@
-import { PLANETS, SIGNS, norm, type Chart } from "@/lib/astro";
+import { useState } from "react";
+import { X } from "lucide-react";
+import { PLANETS, SIGNS, norm, fmtLon, type Chart } from "@/lib/astro";
+import { placementReading, ASPECT_MEANING } from "@/lib/interpret";
 
 const ASPECT_STROKE: Record<string, string> = {
   Trine: "var(--nebula)", Sextile: "var(--nebula)", Square: "var(--destructive)", Opposition: "var(--amethyst)", Conjunction: "var(--gold)",
@@ -19,7 +22,19 @@ export function ChartWheel({ chart }: { chart: Chart }) {
     display.push({ key: p.key, lon: p.lon, glyph: PLANETS.find((x) => x.key === p.key)!.glyph, r: crowd && prev.r === 160 ? 138 : 160 });
   });
   const lonOf = (k: string) => (k === "Ascendant" ? chart.asc : chart.positions.find((p) => p.key === k)?.lon ?? 0);
+  const [sel, setSel] = useState<{ kind: "planet"; key: string } | { kind: "aspect"; i: number } | null>(null);
+  const key = (fn: () => void) => (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } };
+  const shownAspects = chart.aspects.filter((a) => a.type !== "Conjunction").slice(0, 24);
+  let panel: { title: string; body: string } | null = null;
+  if (sel?.kind === "planet") {
+    const p = chart.positions.find((x) => x.key === sel.key);
+    if (p) panel = { title: `${PLANETS.find((x) => x.key === p.key)?.glyph ?? ""} ${p.key} · ${fmtLon(p.lon)}${p.house ? ` · house ${p.house}` : ""}`, body: placementReading(p.key, p.sign, p.house) };
+  } else if (sel?.kind === "aspect") {
+    const a = shownAspects[sel.i];
+    if (a) panel = { title: `${a.a} ${a.type} ${a.b} · orb ${a.orb.toFixed(1)}°`, body: `${a.a} and ${a.b} ${ASPECT_MEANING[a.type]}` };
+  }
   return (
+    <div className="w-full max-w-[480px]">
     <svg viewBox={`0 0 ${size} ${size}`} className="h-auto w-full max-w-[480px]" role="img" aria-label="Natal chart wheel">
       <defs>
         <radialGradient id="wheelGlow"><stop offset="0%" stopColor="var(--amethyst)" stopOpacity="0.25" /><stop offset="100%" stopColor="var(--background)" stopOpacity="0" /></radialGradient>
@@ -46,14 +61,21 @@ export function ChartWheel({ chart }: { chart: Chart }) {
           </g>
         );
       })}
-      {chart.aspects.filter((a) => a.type !== "Conjunction").slice(0, 24).map((a, i) => {
+      {shownAspects.map((a, i) => {
         const p = pt(lonOf(a.a), 112), q = pt(lonOf(a.b), 112);
-        return <line key={i} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={ASPECT_STROKE[a.type]} strokeOpacity={0.55} strokeWidth={1} />;
+        const on = sel?.kind === "aspect" && sel.i === i;
+        return (
+          <g key={i} role="button" tabIndex={0} aria-label={`${a.a} ${a.type} ${a.b}`} className="cursor-pointer outline-none" onClick={() => setSel({ kind: "aspect", i })} onKeyDown={key(() => setSel({ kind: "aspect", i }))}>
+            <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="transparent" strokeWidth={12} />
+            <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={ASPECT_STROKE[a.type]} strokeOpacity={on ? 1 : 0.55} strokeWidth={on ? 2.5 : 1} />
+          </g>
+        );
       })}
       {display.map((d) => {
         const p = pt(d.lon, d.r), tick = pt(d.lon, 188), tick2 = pt(d.lon, 180);
         return (
-          <g key={d.key}>
+          <g key={d.key} role="button" tabIndex={0} aria-label={`${d.key} — explain`} className="cursor-pointer outline-none" onClick={() => setSel({ kind: "planet", key: d.key })} onKeyDown={key(() => setSel({ kind: "planet", key: d.key }))}>
+            <circle cx={p.x} cy={p.y} r={14} fill={sel?.kind === "planet" && sel.key === d.key ? "var(--amethyst)" : "transparent"} fillOpacity={0.3} />
             <line x1={tick.x} y1={tick.y} x2={tick2.x} y2={tick2.y} stroke="var(--foreground)" />
             <text x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" fontSize="19" fill={d.key === "Chiron" ? "var(--amethyst)" : ["Uranus", "Neptune", "Pluto"].includes(d.key) ? "var(--nebula)" : "var(--foreground)"}>{d.glyph + "\uFE0E"}</text>
           </g>
@@ -62,5 +84,17 @@ export function ChartWheel({ chart }: { chart: Chart }) {
       {(() => { const p = pt(chart.asc, 236); return <text x={p.x - 6} y={p.y} textAnchor="end" dominantBaseline="central" fontSize="11" fill="var(--gold)">ASC</text>; })()}
       {(() => { const p = pt(chart.mc, 236); return <text x={p.x} y={p.y - 4} textAnchor="middle" fontSize="11" fill="var(--gold)">MC</text>; })()}
     </svg>
+    <p className="mt-2 text-center text-xs text-muted-foreground">Tap a planet or aspect line to explore its meaning.</p>
+    {panel && (
+      <div role="region" aria-live="polite" className="mt-3 rounded-xl border border-border bg-background/60 p-4 text-left">
+        <div className="flex items-start justify-between gap-3">
+          <p className="font-display text-lg text-primary">{panel.title}</p>
+          <button onClick={() => setSel(null)} aria-label="Close explanation" className="-m-3 p-3 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
+        </div>
+        <p className="mt-1 text-sm leading-relaxed">{panel.body}</p>
+        <p className="mt-2 text-xs italic text-muted-foreground">A mirror, not a prediction.</p>
+      </div>
+    )}
+    </div>
   );
 }

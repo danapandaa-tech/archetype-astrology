@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -126,6 +127,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -134,7 +136,10 @@ function RootComponent() {
       <div className="pointer-events-none fixed inset-0 -z-10 starfield" aria-hidden />
       <SiteHeader />
       <main className="mx-auto max-w-7xl px-4 pb-24 pt-10">
-        <Outlet />
+        <div key={pathname} className="page-enter">
+          <span className="page-shimmer" aria-hidden />
+          <Outlet />
+        </div>
       </main>
       <footer className="mx-auto max-w-7xl border-t border-border px-4 py-8 text-center text-sm text-muted-foreground">
         A symbolic mirror, not a prediction — a companion to a forthcoming book on psychological astrology.{" "}

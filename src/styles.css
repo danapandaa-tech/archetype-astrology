@@ -134,3 +134,21 @@
 @media (prefers-reduced-motion: reduce) {
   .gold-breath, .starfield { animation: none; }
 }
+
+/* Slow route transition: soft fade + faint star shimmer */
+.page-enter { position: relative; animation: page-fade 420ms ease-out both; }
+.page-shimmer {
+  pointer-events: none; position: absolute; inset: -2rem 0 auto 0; height: 14rem; z-index: -1;
+  background-image:
+    radial-gradient(1.5px 1.5px at 15% 30%, var(--gold), transparent),
+    radial-gradient(1px 1px at 45% 60%, var(--foreground), transparent),
+    radial-gradient(1.5px 1.5px at 75% 20%, var(--amethyst), transparent),
+    radial-gradient(1px 1px at 88% 70%, var(--gold), transparent);
+  opacity: 0; animation: page-shimmer 1100ms ease-out both;
+}
+@keyframes page-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes page-shimmer { 0% { opacity: 0; } 35% { opacity: 0.8; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .page-shimmer { animation: none; }
+  .page-shimmer { display: none; }
+}

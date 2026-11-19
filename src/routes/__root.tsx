@@ -97,6 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Jost:wght@300;400;500&display=swap" },
@@ -134,6 +135,10 @@ function RootComponent() {
       <main className="mx-auto max-w-7xl px-4 pb-24 pt-10">
         <Outlet />
       </main>
+      <footer className="mx-auto max-w-7xl border-t border-border px-4 py-8 text-center text-sm text-muted-foreground">
+        A symbolic mirror, not a prediction — a companion to a forthcoming book on psychological astrology.{" "}
+        <a href="https://indigos.uk" target="_blank" rel="noopener" className="inline-block py-2 underline decoration-primary/40 underline-offset-4 hover:text-primary">indigos.uk</a>
+      </footer>
       <Toaster />
       </AIModeProvider>
     </QueryClientProvider>

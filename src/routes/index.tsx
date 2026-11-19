@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
-  head: () => ({ meta: [{ title: "Archetype Astrology — Archetype Astrology" }, { name: "description", content: "Depth psychology meets quantum astrology: natal charts, Chiron healing, transits, dream work and an AI astrologer." }, { property: "og:title", content: "Archetype Astrology — Archetype Astrology" }, { property: "og:description", content: "Depth psychology meets quantum astrology: natal charts, Chiron healing, transits, dream work and an AI astrologer." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: "Archetype Astrology — Your chart is a field of potential" }, { name: "description", content: "A depth-psychology astrology companion for natal charts, Chiron, quantum transits, dreams and reflection." }, { property: "og:title", content: "Archetype Astrology — Your chart is a field of potential" }, { property: "og:description", content: "A depth-psychology astrology companion for natal charts, Chiron, quantum transits, dreams and reflection." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }, { property: "og:url", content: "https://archetype-astrology.lovable.app/" }, { property: "og:image", content: "https://archetype-astrology.lovable.app/og-image.jpg" }, { name: "twitter:image", content: "https://archetype-astrology.lovable.app/og-image.jpg" }] }),
   component: Home,
 });
 

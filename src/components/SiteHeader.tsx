@@ -33,11 +33,11 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <Link to="/profile" className="ml-auto flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary font-display text-primary lg:ml-2" aria-label="Your profile">
+        <Link to="/profile" className="ml-auto flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary font-display text-primary lg:ml-2" aria-label="Your profile">
           {profile.avatar ? <img src={profile.avatar} alt="" className="h-full w-full object-cover" /> : (profile.name?.[0]?.toUpperCase() ?? "✦")}
         </Link>
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger className="rounded-full border border-border p-2 lg:hidden" aria-label="Open menu"><Menu className="h-5 w-5" /></SheetTrigger>
+          <SheetTrigger className="rounded-full border border-border p-3 lg:hidden" aria-label="Open menu"><Menu className="h-5 w-5" /></SheetTrigger>
           <SheetContent side="right" className="border-border bg-background">
             <SheetTitle className="font-display text-2xl text-iridescent">Cosmic Navigation</SheetTitle>
             <nav className="mt-6 flex flex-col gap-1">

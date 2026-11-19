@@ -92,7 +92,7 @@ export function ChartWheel({ chart }: { chart: Chart }) {
           <button onClick={() => setSel(null)} aria-label="Close explanation" className="-m-3 p-3 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
         </div>
         <p className="mt-1 text-sm leading-relaxed">{panel.body}</p>
-        <p className="mt-2 text-xs italic text-muted-foreground">A mirror, not a prediction.</p>
+        <p className="mt-2 text-xs italic text-muted-foreground">A pattern to explore. A possibility to inhabit.</p>
       </div>
     )}
     </div>

@@ -1,3 +1,5 @@
+import { keywordScore, MODERN_DREAM_SOURCE, relationshipReading, TRADITIONAL_SYMBOLS, type DreamLens } from "./symbolic-readings";
+
 export type DemoMode = "astrologer" | "dream";
 export type DemoEntry = { key: string; keywords: string[]; text: string };
 
@@ -86,18 +88,34 @@ export const DREAM_DEMOS: DemoEntry[] = dreamSymbols.map(([key, keywords, symbol
   text: `**Symbols** — ${symbol}.\n\n**Archetypal Reading** — ${reading}\n\n**Cosmic Weather** — This is a prewritten symbolic lens, not a calculated transit reading. Chiron invites tenderness; Uranus, Neptune and Pluto offer metaphors of awakening, imagination and renewal. Awareness opens a field of possible responses, not a prediction.\n\n**Integration** — ${practice}\n\n*${question}*`,
 }));
 
-export function selectDemo(mode: DemoMode, message: string): DemoEntry {
+export function selectDemo(mode: DemoMode, message: string, context = ""): DemoEntry {
+  if (mode === "astrologer" && /\b(relationships?|love|partner|partners|intimacy|romance|romantic|synastry|compatibility|betrayal|jealousy|boundaries)\b/i.test(message)) return relationshipReading(message, context);
   const normalized = message.toLowerCase();
   const words: string[] = normalized.match(/[a-z]+/g) ?? [];
   const library = mode === "dream" ? DREAM_DEMOS : ASTROLOGER_DEMOS;
   let best: DemoEntry | undefined;
   let score = 0;
   for (const entry of library) {
-    const next = entry.keywords.reduce((sum, keyword) => sum + (keyword.includes(" ") ? normalized.includes(keyword) ? keyword.split(" ").length : 0 : words.includes(keyword) ? 1 : 0), 0);
+    const next = keywordScore(message, entry.keywords);
     const directTopic = words.includes(entry.key.toLowerCase());
     if (next > score || (next > 0 && next === score && directTopic)) { score = next; best = entry; }
   }
   return best ?? { key: "General", keywords: [], text: mode === "dream"
     ? "**Symbols** — An image seeking your own associations.\n\n**Archetypal Reading** — Rather than fixing the dream into one meaning, notice the feeling that remains after waking. The psyche may hold several possibilities at once.\n\n**Cosmic Weather** — This demo offers symbolic reflection, not a calculated transit or a prediction. Quantum language is metaphor for conscious choice.\n\n**Integration** — Give the strongest image a voice and write three sentences without interpreting them.\n\n*What does this image ask you to feel before you explain it?*"
-    : reflection("A mirror, not a verdict", "Your question can be held as a field of possibilities rather than a demand for certainty. Jungian attention makes space for both the familiar self and its Shadow. Chiron invites tenderness toward what hurts; Uranus, Neptune and Pluto symbolize awakening, imagination and renewal. These are prewritten symbolic lenses, not claims about your natal placements or current transits. Quantum language is metaphor: awareness can turn a repeated pattern into a conscious choice.", "What becomes possible when you meet this question without requiring a prediction?") };
+    : reflection("Give the question a shape", "Which part of your question feels most alive: emotional security, a relationship, a recurring wound or a decision? Naming one concrete situation lets us explore it through the appropriate planetary language. This local library uses authored interpretations rather than live AI.", "What happened recently that brought this question to you?") };
+}
+
+export function retrieveDreamSymbols(message: string) {
+  const body = message.replace(/^Dream \"[^\n]*\":\n/, "");
+  return dreamSymbols.filter(([, keywords]) => keywordScore(body, keywords) > 0);
+}
+
+export function dreamReading(message: string, lens: DreamLens = "compare") {
+  const matches = retrieveDreamSymbols(message);
+  if (!matches.length) return "### An image not yet in the library\n\nNo supported symbol was recognized in this dream. I cannot retrieve a source-based interpretation for it yet.\n\nWhich image stayed with you, and did it feel comforting, frightening or unfamiliar?";
+  const sections = matches.map(([key, , title, modern, practice, question]) => {
+    const traditional = TRADITIONAL_SYMBOLS[key];
+    return `### ${key} · ${title}\n\n${lens !== "modern" && traditional ? `**Traditional · ${traditional.tradition}**\n\n${traditional.reading}\n\n[Tradition reference](${traditional.source})\n\n` : ""}${lens !== "traditional" ? `**Modern · Jungian / depth psychology**\n\n${modern}\n\n` : ""}**Personal association** · ${question}\n\n**Integration** · ${practice}`;
+  });
+  return `### ${lens === "compare" ? "Traditional & modern readings" : lens === "traditional" ? "Traditional readings" : "Modern readings"}\n\n${sections.join("\n\n---\n\n")}\n\n### The dream as a whole\n\n${matches.length > 1 ? `You described ${matches.map(([key]) => key.toLowerCase()).join(", ")}. Their sequence matters: what changed between the first image and the last, and how did your feeling change with it?` : "What was happening before this image appeared, and what changed afterward?"}\n\nContemporary dream research examines links with waking concerns, memory and emotion; it does not validate a universal symbol dictionary. [Research overview](${MODERN_DREAM_SOURCE})\n\n*Traditional entries above distinguish recorded dream beliefs from mythic parallels; modern entries are interpretive possibilities, not clinical findings.*`;
 }

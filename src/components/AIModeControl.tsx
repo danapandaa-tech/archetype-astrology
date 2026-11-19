@@ -21,5 +21,5 @@ export function AIModeControl() {
 
 export function AIDemoNote() {
   const { live } = useAIMode();
-  return live ? null : <p className="mt-3 text-center text-xs text-muted-foreground">Demo mode — symbolic reflections written in advance, not live AI. A mirror, not a prediction.</p>;
+  return live ? null : <p className="mt-3 text-center text-xs text-muted-foreground">Local readings · authored symbolic interpretations, no live AI charges.</p>;
 }

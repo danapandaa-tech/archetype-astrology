@@ -50,7 +50,7 @@ export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().to
 
 export type Profile = { name: string; avatar?: string };
 export type JournalEntry = { id: string; date: number; prompt: string; text: string; mood: string; phase: string };
-export type Dream = { id: string; date: number; title: string; text: string; symbols: string[]; analysis?: string };
+export type Dream = { id: string; date: number; title: string; text: string; symbols: string[]; analysis?: string; lens?: "compare" | "traditional" | "modern" };
 export type ChatMsg = { id: string; role: "user" | "assistant"; parts: { type: "text"; text: string }[] };
 export type Thread = { id: string; title: string; updatedAt: number; messages: ChatMsg[] };
 

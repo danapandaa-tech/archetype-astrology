@@ -16,7 +16,6 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Toaster } from "@/components/ui/sonner";
 import { AIModeProvider } from "@/lib/ai-mode";
-import { FirstVisitGuide } from "@/components/FirstVisitGuide";
 
 function NotFoundComponent() {
   return (
@@ -142,10 +141,9 @@ function RootComponent() {
         </div>
       </main>
       <footer className="mx-auto max-w-7xl border-t border-border px-4 py-8 text-center text-sm text-muted-foreground">
-        A symbolic mirror, not a prediction — a companion to a forthcoming book on psychological astrology.{" "}
+        Archetypal insight, conscious possibility — a companion to a forthcoming book on psychological astrology.{" "}
         <a href="https://indigos.uk" target="_blank" rel="noopener" className="inline-block py-2 underline decoration-primary/40 underline-offset-4 hover:text-primary">indigos.uk</a>
       </footer>
-      <FirstVisitGuide />
       <Toaster />
       </AIModeProvider>
     </QueryClientProvider>

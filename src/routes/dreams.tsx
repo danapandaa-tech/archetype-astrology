@@ -8,7 +8,8 @@ import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { detectSymbols } from "@/lib/interpret";
+import { retrieveDreamSymbols } from "@/lib/demo-responses";
+import type { DreamLens } from "@/lib/symbolic-readings";
 import { buildContext } from "@/lib/context";
 import { streamAstrologer } from "@/lib/stream-chat";
 import { uid, useActiveChart, useDreams, useHouseSystem, type Dream } from "@/lib/store";
@@ -29,15 +30,16 @@ function Dreams() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [live, setLive] = useState("");
-  const live_symbols = detectSymbols(text);
+  const [lens, setLens] = useState<DreamLens>("compare");
+  const live_symbols = retrieveDreamSymbols(text);
 
   const analyze = async (d: Dream) => {
     setBusy(d.id); setLive("");
     let acc = "";
     try {
       const recent = dreams.filter((x) => x.id !== d.id).slice(0, 5).map((x) => `${new Date(x.date).toDateString()}: ${x.title} — symbols ${x.symbols.join(", ")}`).join("\n");
-      await streamAstrologer({ mode: "dream", context: buildContext(chart, recent ? `Recent dream patterns:\n${recent}` : undefined, system), messages: [{ role: "user", content: `Dream "${d.title}":\n${d.text}` }] }, (t) => { acc += t; setLive(acc); }, undefined, liveAI);
-      setDreams((ds) => ds.map((x) => (x.id === d.id ? { ...x, analysis: acc } : x)));
+      await streamAstrologer({ mode: "dream", dreamLens: lens, context: buildContext(chart, `Reading lens: ${lens}. ${recent ? `Recent dream patterns:\n${recent}` : ""}`, system), messages: [{ role: "user", content: `Dream "${d.title}":\n${d.text}` }] }, (t) => { acc += t; setLive(acc); }, undefined, liveAI);
+      setDreams((ds) => ds.map((x) => (x.id === d.id ? { ...x, analysis: acc, lens } : x)));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Analysis failed");
     } finally { setBusy(null); }
@@ -45,7 +47,7 @@ function Dreams() {
 
   const save = () => {
     if (!text.trim()) { toast.error("Describe your dream first."); return; }
-    const d: Dream = { id: uid(), date: Date.now(), title: title.trim() || "Untitled dream", text, symbols: detectSymbols(text).map((s) => s.archetype) };
+    const d: Dream = { id: uid(), date: Date.now(), title: title.trim() || "Untitled dream", text, symbols: retrieveDreamSymbols(text).map(([key]) => key) };
     setDreams((ds) => [d, ...ds]);
     setTitle(""); setText("");
     void analyze(d);
@@ -55,9 +57,12 @@ function Dreams() {
     <div className="space-y-8">
       <PageTitle eyebrow="The Jungian mirror" title="Dream Interpreter">Dreams are letters from the unconscious. Record them, and let the archetypes speak.</PageTitle>
       <div className="glass space-y-3 rounded-2xl p-6">
+        <div role="group" aria-label="Dream interpretation lens" className="flex flex-wrap gap-1">
+          {([['compare', 'Compare'], ['traditional', 'Traditional'], ['modern', 'Modern']] as const).map(([value, label]) => <Button key={value} size="sm" variant={lens === value ? "secondary" : "ghost"} aria-pressed={lens === value} disabled={!!busy} onClick={() => setLens(value)}>{label}</Button>)}
+        </div>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Dream title" />
         <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} placeholder="I was in an old house by the sea, and a dark figure was waiting in the basement…" />
-        {live_symbols.length > 0 && <div className="flex flex-wrap gap-2">{live_symbols.map((s) => <span key={s.archetype} className="rounded-full bg-secondary px-3 py-1 text-xs" title={s.meaning}>{s.archetype}</span>)}</div>}
+        {live_symbols.length > 0 && <div className="flex flex-wrap gap-2">{live_symbols.map(([key]) => <span key={key} className="rounded-full bg-secondary px-3 py-1 text-xs">{key}</span>)}</div>}
         <div className="flex items-center justify-between gap-3"><Button onClick={save} disabled={!!busy}>Save & interpret</Button><AIModeControl /></div>
         <AIDemoNote />
       </div>
@@ -72,7 +77,7 @@ function Dreams() {
             {d.symbols.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{d.symbols.map((s) => <span key={s} className="rounded-full border border-amethyst/50 px-3 py-0.5 text-xs">{s}</span>)}</div>}
             <div className="mt-4 border-t border-border pt-4">
               {busy === d.id ? (live ? <MessageResponse>{live}</MessageResponse> : <Shimmer>Reading the symbols…</Shimmer>)
-                : d.analysis ? <MessageResponse>{d.analysis}</MessageResponse>
+                : d.analysis ? <><p className="mb-3 text-xs text-primary">{d.lens === "traditional" ? "Traditional" : d.lens === "modern" ? "Modern" : d.lens === "compare" ? "Traditional & modern" : "Earlier reading"}</p><MessageResponse>{d.analysis}</MessageResponse><Button className="mt-4" variant="outline" size="sm" onClick={() => analyze(d)} disabled={!!busy}>Read again · {lens === "compare" ? "compare" : lens}</Button></>
                 : <Button variant="outline" size="sm" onClick={() => analyze(d)} disabled={!!busy}>Interpret</Button>}
             </div>
           </article>

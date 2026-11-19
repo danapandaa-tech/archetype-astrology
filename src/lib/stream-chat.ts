@@ -1,4 +1,5 @@
-import { selectDemo } from "./demo-responses";
+import { dreamReading, selectDemo } from "./demo-responses";
+import type { DreamLens } from "./symbolic-readings";
 
 export type ChatMode = "astrologer" | "dream";
 
@@ -13,16 +14,16 @@ function pause(ms: number, signal?: AbortSignal) {
 
 /** POSTs to the astrologer endpoint and streams back plain-text deltas. */
 export async function streamAstrologer(
-  body: { mode: ChatMode; messages: { role: "user" | "assistant"; content: string }[]; context?: string },
+  body: { mode: ChatMode; messages: { role: "user" | "assistant"; content: string }[]; context?: string; dreamLens?: DreamLens },
   onDelta: (text: string) => void,
   signal?: AbortSignal,
   live = false,
 ) {
   if (!live || import.meta.env["VITE_AI_LIVE"] !== "true") {
     const message = body.messages.filter((m) => m.role === "user").at(-1)?.content ?? "";
-    const response = selectDemo(body.mode, message).text;
+    const response = body.mode === "dream" ? dreamReading(message, body.dreamLens) : selectDemo(body.mode, message, body.context).text;
     await pause(240, signal);
-    for (const character of response) {
+    for (const character of response.match(/.{1,10}|\n/g) ?? []) {
       if (signal?.aborted) throw new DOMException("Stopped", "AbortError");
       onDelta(character);
       await pause(/[.!?]/.test(character) ? 65 : character === "\n" ? 35 : 5, signal);

@@ -65,7 +65,7 @@ export function ChartWheel({ chart }: { chart: Chart }) {
         const p = pt(lonOf(a.a), 112), q = pt(lonOf(a.b), 112);
         const on = sel?.kind === "aspect" && sel.i === i;
         return (
-          <g key={i} role="button" tabIndex={0} aria-label={`${a.a} ${a.type} ${a.b}`} className="cursor-pointer outline-none" onClick={() => setSel({ kind: "aspect", i })} onKeyDown={key(() => setSel({ kind: "aspect", i }))}>
+          <g key={i} role="button" tabIndex={0} aria-label={`${a.a} ${a.type} ${a.b}`} className="cursor-pointer" onClick={() => setSel({ kind: "aspect", i })} onKeyDown={key(() => setSel({ kind: "aspect", i }))}>
             <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="transparent" strokeWidth={12} />
             <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={ASPECT_STROKE[a.type]} strokeOpacity={on ? 1 : 0.55} strokeWidth={on ? 2.5 : 1} />
           </g>
@@ -74,7 +74,7 @@ export function ChartWheel({ chart }: { chart: Chart }) {
       {display.map((d) => {
         const p = pt(d.lon, d.r), tick = pt(d.lon, 188), tick2 = pt(d.lon, 180);
         return (
-          <g key={d.key} role="button" tabIndex={0} aria-label={`${d.key} — explain`} className="cursor-pointer outline-none" onClick={() => setSel({ kind: "planet", key: d.key })} onKeyDown={key(() => setSel({ kind: "planet", key: d.key }))}>
+          <g key={d.key} role="button" tabIndex={0} aria-label={`${d.key} — explain`} className="cursor-pointer" onClick={() => setSel({ kind: "planet", key: d.key })} onKeyDown={key(() => setSel({ kind: "planet", key: d.key }))}>
             <circle cx={p.x} cy={p.y} r={14} fill={sel?.kind === "planet" && sel.key === d.key ? "var(--amethyst)" : "transparent"} fillOpacity={0.3} />
             <line x1={tick.x} y1={tick.y} x2={tick2.x} y2={tick2.y} stroke="var(--foreground)" />
             <text x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" fontSize="19" fill={d.key === "Chiron" ? "var(--amethyst)" : ["Uranus", "Neptune", "Pluto"].includes(d.key) ? "var(--nebula)" : "var(--foreground)"}>{d.glyph + "\uFE0E"}</text>

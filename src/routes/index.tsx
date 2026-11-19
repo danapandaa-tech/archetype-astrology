@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import mark from "@/assets/oracle-mark.png";
-import { MoonCard } from "@/components/MoonCard";
+import { TodayCard } from "@/components/TodayCard";
 import { useActiveChart, useProfile } from "@/lib/store";
 import { computeChart, fmtLon, SIGNS } from "@/lib/astro";
 import { useMemo } from "react";
@@ -52,7 +52,7 @@ function Home() {
         </div>
         <img src={mark} alt="Golden crescent cradling an amethyst eye above the Chiron glyph" width={816} height={816} className="mx-auto w-72 drop-shadow-[0_0_60px_var(--amethyst)] md:w-96" />
       </section>
-      <MoonCard />
+      <TodayCard />
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {MODULES.map((m) => (
           <Link key={m.to} to={m.to} className="glass group rounded-2xl p-6 transition-transform hover:-translate-y-1">

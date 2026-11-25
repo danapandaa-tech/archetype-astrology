@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { PageTitle } from "@/components/SiteHeader";
 import { ChartWheel } from "@/components/ChartWheel";
+import { TrutineCard } from "@/components/TrutineCard";
 import { computeChart, fmtLon, PLANETS, SIGNS, ASPECTS, HOUSE_SYSTEMS, type BirthData } from "@/lib/astro";
 import { placementReading, ASPECT_MEANING, ordinal } from "@/lib/interpret";
 import { searchPlaces, type Place } from "@/lib/geo";
@@ -118,6 +119,7 @@ function ChartPage() {
               <p className="mt-3 text-xs text-muted-foreground">Tropical zodiac · {c.houseSystem === "placidus" ? "Placidus" : "Equal House"} cusps · Chiron from NASA JPL Horizons data.</p>
             </div>
           </div>
+          <TrutineCard key={b.id + b.time} b={b} />
           <section>
             <h2 className="mb-4 font-display text-3xl">Archetypal placements</h2>
             <div className="grid gap-4 md:grid-cols-2">

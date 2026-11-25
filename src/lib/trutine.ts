@@ -2,6 +2,7 @@ import * as A from "astronomy-engine";
 import { angles, angularDistance, norm, zonedToUtc } from "./astro";
 
 export type TrutineResult = { date: string; time: string; shiftMin: number; conception: Date; error: number; asc: number };
+export type TrutineCandidates = { earlier: TrutineResult | null; later: TrutineResult | null; recorded: TrutineResult | null };
 
 const moonLon = (d: Date) => norm(A.EclipticGeoMoon(d).lon);
 const signed = (a: number, b: number) => ((a - b + 540) % 360) - 180;
@@ -35,10 +36,13 @@ function shiftLocal(date: string, time: string, min: number) {
 /**
  * Simplified Trutine of Hermes: the Moon at conception falls on the natal Ascendant
  * (Moon above the horizon) or Descendant (below), and the natal Moon falls on the
- * conception Ascendant/Descendant. Scans ±windowMin minutes and returns the closest fit.
+ * conception Ascendant/Descendant. Searches each side independently; angular error
+ * ranks candidates, with proximity only breaking equal-error ties. This is not
+ * the full traditional gestation procedure or evidence of an actual conception date.
  */
-export function rectifyTrutine(b: { date: string; time: string; lat: number; lon: number; tz: string }, windowMin = 120): TrutineResult | null {
-  let best: TrutineResult | null = null;
+export function trutineCandidates(b: { date: string; time: string; lat: number; lon: number; tz: string }, windowMin = 120): TrutineCandidates {
+  const results: TrutineCandidates = { earlier: null, later: null, recorded: null };
+  if (!Number.isInteger(windowMin) || windowMin < 0) return results;
   for (let s = -windowMin; s <= windowMin; s++) {
     const l = shiftLocal(b.date, b.time, s);
     const birth = zonedToUtc(l.date, l.time, b.tz);
@@ -49,8 +53,19 @@ export function rectifyTrutine(b: { date: string; time: string; lat: number; lon
     if (!c) continue;
     const cAsc = angles(c, b.lat, b.lon).asc;
     const error = Math.min(angularDistance(moon, cAsc), angularDistance(moon, norm(cAsc + 180)));
-    const score = error + Math.abs(s) * 0.01; // prefer the time closest to the one given
-    if (!best || score < best.error + Math.abs(best.shiftMin) * 0.01) best = { ...l, shiftMin: s, conception: c, error, asc };
+    const side = s < 0 ? "earlier" : s > 0 ? "later" : "recorded";
+    const best = results[side];
+    if (!best || error < best.error || (error === best.error && Math.abs(s) < Math.abs(best.shiftMin))) {
+      results[side] = { ...l, shiftMin: s, conception: c, error, asc };
+    }
   }
-  return best;
+  return results;
+}
+
+/** Single-result compatibility helper; the comparison UI uses both directions. */
+export function rectifyTrutine(b: { date: string; time: string; lat: number; lon: number; tz: string }, windowMin = 120): TrutineResult | null {
+  const candidates = trutineCandidates(b, windowMin);
+  return [candidates.recorded, candidates.earlier, candidates.later]
+    .filter((r): r is TrutineResult => r !== null)
+    .sort((a, b) => a.error - b.error || Math.abs(a.shiftMin) - Math.abs(b.shiftMin))[0] ?? null;
 }

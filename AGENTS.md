@@ -38,3 +38,4 @@ use the editor.
 - The shared AI-mode provider spans Astrologer and Dreams; local relationship readings use only validated placement lines from calculated context, never invented placements.
 - Dream readings retrieve all whole-phrase symbol matches from an authored library, with named traditional sources, separate modern lenses and saved lens provenance; this enables cost-free comparisons without pretending to perform live research.
 - Live inference sits in `src/lib/astrologer.server.ts` behind one function, dynamically imported by the route, keeping model replacement server-only.
+- Local Trutine comparisons rank earlier and later candidates independently by angular mismatch, using proximity only for ties; this preserves both directions without claiming a verified birth time.

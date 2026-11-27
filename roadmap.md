@@ -1,6 +1,6 @@
 # Refinement pass
 - [x] Refine Trutine into independent earlier/later comparisons and verify both apply flows.
-- [ ] Compare the supplied chart with the user's hand-rectified result (awaiting the original recorded birth time).
+- [x] Compare the supplied chart with the user's hand-rectified result; the simplified method does not reproduce it, so no verified accuracy claim is made.
 - [x] Replace rejected slogan throughout the app.
 - [x] Add source-attributed traditional and modern dream interpretations with multi-symbol retrieval.
 - [x] Make relationship starters use specific relationship themes and calculated chart context; verify cost-free flows.

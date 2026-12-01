@@ -37,3 +37,14 @@ it("keeps earlier and later dates correct when crossing midnight", () => {
   expect(r.later?.date).toBe("1990-07-15");
   expect(r.later?.time).toBe("00:01");
 });
+
+it("syzygy: candidate angle lands on the preceding lunation degree within 1°", async () => {
+  const { syzygyCandidates, prenatalSyzygy } = await import("@/lib/trutine");
+  const b = { date: "1973-04-29", time: "06:00", lat: 45.75, lon: 21.23, tz: "Europe/Bucharest" };
+  const s = prenatalSyzygy(new Date("1973-04-29T04:00:00Z"))!;
+  expect(s.date.getTime()).toBeLessThan(new Date("1973-04-29T04:00:00Z").getTime());
+  const r = syzygyCandidates(b);
+  const best = [r.earlier, r.recorded, r.later].filter(Boolean).sort((a, z) => a!.error - z!.error)[0]!;
+  expect(best.error).toBeLessThan(1);
+  expect(Math.min(angularDistance(best.syzygy.lon, best.asc), angularDistance(best.syzygy.lon, norm(best.asc + 180)))).toBeCloseTo(best.error, 6);
+});

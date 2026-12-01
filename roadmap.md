@@ -9,4 +9,5 @@
 - [x] Place the existing live model call behind one server-side abstraction.
 - [x] Verify demo persistence, cancellation, desktop/mobile presentation and tests; commit changes.
 - [ ] Review the missing remainder of the attachment when supplied (upload ends after the first sentence of section 3).
+- [x] Add prenatal syzygy (Trutine) beside prenatal epoch with side-by-side breakdown incl. MC.
 - [ ] Later: in-app / gentle daily transit notifications (awaiting go-ahead)

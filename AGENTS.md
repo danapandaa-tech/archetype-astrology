@@ -40,3 +40,5 @@ use the editor.
 - Live inference sits in `src/lib/astrologer.server.ts` behind one function, dynamically imported by the route, keeping model replacement server-only.
 - Local Trutine comparisons rank earlier and later candidates independently by angular mismatch, using proximity only for ties; this preserves both directions without claiming a verified birth time.
 - Rectification shows two labelled methods (prenatal syzygy = Trutine of Hermes, prenatal epoch) side by side; the names match the math the user verified.
+
+- Candidate previews are chart-page-only state; only explicit Apply writes the saved birth moment, so comparisons cannot silently change other readings.

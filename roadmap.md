@@ -11,3 +11,5 @@
 - [ ] Review the missing remainder of the attachment when supplied (upload ends after the first sentence of section 3).
 - [x] Add prenatal syzygy (Trutine) beside prenatal epoch with side-by-side breakdown incl. MC.
 - [ ] Later: in-app / gentle daily transit notifications (awaiting go-ahead)
+
+- [x] Add visible pre-cast rectification choice and verify non-destructive candidate previews, restore and apply.

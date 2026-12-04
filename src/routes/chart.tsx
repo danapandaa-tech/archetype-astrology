@@ -12,15 +12,17 @@ import { uid, useActiveChart, useActiveChartId, useCharts, useHouseSystem } from
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export const Route = createFileRoute("/chart")({
   head: () => ({ meta: [{ title: "Natal Chart — Archetype Astrology" }, { name: "description", content: "Calculate your birth chart: planets, Chiron, houses, Ascendant and major aspects with archetypal interpretations." }, { property: "og:title", content: "Natal Chart — Archetype Astrology" }, { property: "og:description", content: "Calculate your birth chart: planets, Chiron, houses, Ascendant and major aspects with archetypal interpretations." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: ChartPage,
 });
 
-function BirthForm({ onDone }: { onDone: () => void }) {
+function BirthForm({ onDone }: { onDone: (rectify: boolean) => void }) {
   const [, setCharts] = useCharts();
   const [, setActive] = useActiveChartId();
+  const [rectify, setRectify] = useState(false);
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("12:00");
@@ -39,7 +41,7 @@ function BirthForm({ onDone }: { onDone: () => void }) {
     setCharts((cs) => [...cs, b]);
     setActive(b.id);
     toast.success("Your sky has been mapped.");
-    onDone();
+    onDone(rectify);
   };
   return (
     <form onSubmit={submit} className="glass grid gap-4 rounded-2xl p-6 md:grid-cols-2">
@@ -58,7 +60,13 @@ function BirthForm({ onDone }: { onDone: () => void }) {
         )}
         {place && <p className="text-xs text-muted-foreground">{place.lat.toFixed(2)}°, {place.lon.toFixed(2)}° · {place.tz}</p>}
       </div>
-      <Button type="submit" className="md:col-span-2">Cast chart</Button>
+      <div className="flex flex-wrap items-center justify-between gap-4 md:col-span-2">
+        <div className="flex min-h-11 items-center gap-3">
+          <Checkbox id="rectify" checked={rectify} onCheckedChange={(checked) => setRectify(checked === true)} />
+          <Label htmlFor="rectify" className="cursor-pointer">Need birth-time rectification?</Label>
+        </div>
+        <Button type="submit">{rectify ? "Cast chart & compare times" : "Cast chart"}</Button>
+      </div>
     </form>
   );
 }
@@ -69,7 +77,22 @@ function ChartPage() {
   const [activeId, setActive] = useActiveChartId();
   const [adding, setAdding] = useState(false);
   const [system, setSystem] = useHouseSystem();
-  const c = useMemo(() => (b ? computeChart(b, system) : null), [b, system]);
+  const [rectifyRequested, setRectifyRequested] = useState(false);
+  const [preview, setPreview] = useState<{ source: string; date: string; time: string; label: string } | null>(null);
+  const source = b ? `${b.id}:${b.date}:${b.time}` : "";
+  const candidate = preview?.source === source ? preview : null;
+  const shown = b && candidate ? { ...b, date: candidate.date, time: candidate.time } : b;
+  const c = useMemo(() => (shown ? computeChart(shown, system) : null), [b, candidate, system]);
+  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+  useEffect(() => {
+    if (rectifyRequested && b) scrollTo("rectification");
+  }, [rectifyRequested, b?.id]);
+  const applyPreview = () => {
+    if (!b || !candidate) return;
+    setCharts((cs) => cs.map((chart) => chart.id === b.id ? { ...chart, date: candidate.date, time: candidate.time } : chart));
+    setPreview(null);
+    toast.success(`Birth time set to ${candidate.time}.`);
+  };
   if (!ready) return null;
   return (
     <div>
@@ -84,12 +107,22 @@ function ChartPage() {
               <button aria-label={`Delete ${x.name}`} onClick={() => setCharts((cs) => cs.filter((y) => y.id !== x.id))}><Trash2 className="h-3.5 w-3.5" /></button>
             </span>
           ))}
+          {b && <Button variant="outline" size="sm" onClick={() => { setRectifyRequested(true); scrollTo("rectification"); }}>Birth-time rectification</Button>}
           <Button variant="outline" size="sm" onClick={() => setAdding((a) => !a)}>{adding ? "Cancel" : "+ New chart"}</Button>
         </div>
       )}
-      {(!b || adding) && <div className="mb-10"><BirthForm onDone={() => setAdding(false)} /></div>}
+      {(!b || adding) && <div className="mb-10"><BirthForm onDone={(rectify) => { setAdding(false); setPreview(null); setRectifyRequested(rectify); }} /></div>}
       {c && b && (
         <div className="space-y-10">
+          <div id="chart-preview" className="scroll-mt-24 space-y-4">
+            {candidate && <div className="flex flex-wrap items-center justify-between gap-3 border-y border-primary/40 py-3" role="status">
+              <p className="text-sm text-primary">Preview · {candidate.label} · {candidate.date} at {candidate.time} <span className="text-muted-foreground">— saved time: {b.time}</span></p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" onClick={applyPreview}>Apply as birth time</Button>
+                <Button size="sm" variant="outline" onClick={() => setPreview(null)}>Back to recorded</Button>
+                <Button size="sm" variant="ghost" onClick={() => scrollTo("rectification")}>Compare candidates</Button>
+              </div>
+            </div>}
           <div className="grid gap-8 lg:grid-cols-[480px_1fr]">
             <div className="glass flex items-center justify-center rounded-2xl p-4"><ChartWheel chart={c} /></div>
             <div className="glass overflow-x-auto rounded-2xl p-5">
@@ -119,7 +152,12 @@ function ChartPage() {
               <p className="mt-3 text-xs text-muted-foreground">Tropical zodiac · {c.houseSystem === "placidus" ? "Placidus" : "Equal House"} cusps · Chiron from NASA JPL Horizons data.</p>
             </div>
           </div>
-          <TrutineCard key={b.id + b.time} b={b} />
+          </div>
+          <div id="rectification" className="scroll-mt-24">
+            <TrutineCard key={source} b={b} initialOpen={rectifyRequested}
+              onPreview={(r, label) => { setPreview({ source, date: r.date, time: r.time, label }); scrollTo("chart-preview"); }}
+              onReset={() => setPreview(null)} />
+          </div>
           <section>
             <h2 className="mb-4 font-display text-3xl">Archetypal placements</h2>
             <div className="grid gap-4 md:grid-cols-2">

@@ -13,3 +13,5 @@
 - [ ] Later: in-app / gentle daily transit notifications (awaiting go-ahead)
 
 - [x] Add visible pre-cast rectification choice and verify non-destructive candidate previews, restore and apply.
+
+- [x] Finish rectification method/date calculation, direct candidate Apply, saved-time redraw and persistence verification.

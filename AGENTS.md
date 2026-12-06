@@ -41,4 +41,4 @@ use the editor.
 - Local Trutine comparisons rank earlier and later candidates independently by angular mismatch, using proximity only for ties; this preserves both directions without claiming a verified birth time.
 - Rectification shows two labelled methods (prenatal syzygy = Trutine of Hermes, prenatal epoch) side by side; the names match the math the user verified.
 
-- Candidate previews are chart-page-only state; only explicit Apply writes the saved birth moment, so comparisons cannot silently change other readings.
+- Candidate previews are chart-page-only state; direct candidate Apply and preview Apply share the chart-page save handler, and comparisons stay mounted per chart ID so saving redraws the wheel without discarding the search.

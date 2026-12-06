@@ -9,7 +9,7 @@ afterEach(cleanup);
 it("previews a candidate without overwriting the saved 06:00 birth time", async () => {
   localStorage.setItem("aa.charts", JSON.stringify([b]));
   const onPreview = vi.fn();
-  render(<TrutineCard b={b} initialOpen onPreview={onPreview} onReset={() => {}} />);
+  render(<TrutineCard b={b} initialOpen onApply={() => {}} onPreview={onPreview} onReset={() => {}} />);
   const button = await screen.findByRole("button", { name: "Preview later Prenatal epoch · conception Moon" }, { timeout: 10000 });
   fireEvent.click(button);
   expect(onPreview).toHaveBeenCalledTimes(1);
@@ -21,8 +21,9 @@ it("previews a candidate without overwriting the saved 06:00 birth time", async 
 
 it("restores recorded time without closing either method's comparisons", async () => {
   const onReset = vi.fn();
-  render(<TrutineCard b={b} initialOpen onPreview={() => {}} onReset={onReset} />);
+  render(<TrutineCard b={b} initialOpen onApply={() => {}} onPreview={() => {}} onReset={onReset} />);
   await waitFor(() => expect(screen.getByRole("button", { name: "Back to recorded" })).toBeEnabled(), { timeout: 10000 });
+  onReset.mockClear();
   fireEvent.click(screen.getByRole("button", { name: "Back to recorded" }));
   expect(onReset).toHaveBeenCalledTimes(1);
   expect(screen.getAllByRole("table")).toHaveLength(2);

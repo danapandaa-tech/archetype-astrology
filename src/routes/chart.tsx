@@ -87,11 +87,16 @@ function ChartPage() {
   useEffect(() => {
     if (rectifyRequested && b) scrollTo("rectification");
   }, [rectifyRequested, b?.id]);
-  const applyPreview = () => {
-    if (!b || !candidate) return;
-    setCharts((cs) => cs.map((chart) => chart.id === b.id ? { ...chart, date: candidate.date, time: candidate.time } : chart));
-    setPreview(null);
-    toast.success(`Birth time set to ${candidate.time}.`);
+  const applyTime = (moment: { date: string; time: string }) => {
+    if (!b) return;
+    try {
+      setCharts((cs) => cs.map((chart) => chart.id === b.id ? { ...chart, date: moment.date, time: moment.time } : chart));
+      setPreview(null);
+      toast.success(`Birth time saved: ${moment.date} at ${moment.time}.`);
+      scrollTo("chart-preview");
+    } catch {
+      toast.error("Your browser could not save this time. Please free some storage and try again.");
+    }
   };
   if (!ready) return null;
   return (
@@ -118,7 +123,7 @@ function ChartPage() {
             {candidate && <div className="flex flex-wrap items-center justify-between gap-3 border-y border-primary/40 py-3" role="status">
               <p className="text-sm text-primary">Preview · {candidate.label} · {candidate.date} at {candidate.time} <span className="text-muted-foreground">— saved time: {b.time}</span></p>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" onClick={applyPreview}>Apply as birth time</Button>
+                <Button size="sm" onClick={() => { if (candidate) applyTime(candidate); }}>Apply as birth time</Button>
                 <Button size="sm" variant="outline" onClick={() => setPreview(null)}>Back to recorded</Button>
                 <Button size="sm" variant="ghost" onClick={() => scrollTo("rectification")}>Compare candidates</Button>
               </div>
@@ -154,8 +159,9 @@ function ChartPage() {
           </div>
           </div>
           <div id="rectification" className="scroll-mt-24">
-            <TrutineCard key={source} b={b} initialOpen={rectifyRequested}
+            <TrutineCard key={b.id} b={b} initialOpen={rectifyRequested}
               onPreview={(r, label) => { setPreview({ source, date: r.date, time: r.time, label }); scrollTo("chart-preview"); }}
+              onApply={(r) => applyTime(r)}
               onReset={() => setPreview(null)} />
           </div>
           <section>

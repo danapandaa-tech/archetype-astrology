@@ -10,7 +10,7 @@ import { fmtLon, norm } from "@/lib/astro";
 type Col = { key: string; label: string; r: { date: string; time: string; shiftMin: number; error: number; asc: number; mc: number; pole: string } | null };
 type Row = { label: string; value: (c: NonNullable<Col["r"]>) => React.ReactNode };
 
-function Compare({ title, intro, cols, rows, b, onPreview, note, limit }: { title: string; intro: string; cols: Col[]; rows: Row[]; b: { date: string }; limit: number; onPreview: (r: NonNullable<Col["r"]>, label: string) => void; note: string }) {
+function Compare({ title, intro, cols, rows, b, onPreview, onApply, saved, note, limit }: { title: string; intro: string; cols: Col[]; rows: Row[]; b: { date: string }; limit: number; saved: { date: string; time: string }; onApply: (r: NonNullable<Col["r"]>, label: string) => void; onPreview: (r: NonNullable<Col["r"]>, label: string) => void; note: string }) {
   return (
     <div className="min-w-0">
       <h3 className="font-display text-xl text-primary">{title}</h3>
@@ -22,7 +22,10 @@ function Compare({ title, intro, cols, rows, b, onPreview, note, limit }: { titl
             <tr className="border-t border-border"><td className="py-2 pr-3 text-muted-foreground">Birth time</td>{cols.map((c) => <td key={c.key} className="pr-3">{c.r ? <><span className="font-display text-lg">{c.r.time}</span> <span className="text-xs text-muted-foreground">{c.r.shiftMin === 0 ? "recorded" : `${c.r.shiftMin > 0 ? "+" : ""}${c.r.shiftMin} min`}</span>{c.r.date !== b.date && <div className="text-xs text-muted-foreground">{c.r.date}</div>}</> : "—"}</td>)}</tr>
             {rows.map((row) => <tr key={row.label} className="border-t border-border"><td className="py-2 pr-3 text-muted-foreground">{row.label}</td>{cols.map((c) => <td key={c.key} className="pr-3">{c.r ? row.value(c.r) : "—"}</td>)}</tr>)}
             <tr className="border-t border-border"><td className="py-2 pr-3 text-muted-foreground">Fit</td>{cols.map((c) => <td key={c.key} className="pr-3">{c.r ? <><span className={c.r.error < 1 ? "text-primary" : "text-muted-foreground"}>{fitLabel(c.r.error)}</span> <span className="text-xs text-muted-foreground">{c.r.error.toFixed(2)}°</span>{Math.abs(c.r.shiftMin) === limit && <div className="text-xs text-muted-foreground">At search limit</div>}</> : "—"}</td>)}</tr>
-            <tr className="border-t border-border"><td className="py-2 pr-3" />{cols.map((c) => <td key={c.key} className="py-2 pr-3">{c.r && <Button size="sm" variant="outline" aria-label={`Preview ${c.label.toLowerCase()} ${title}`} onClick={() => { if (c.r) onPreview(c.r, `${title} · ${c.label}`); }}>Preview {c.r.time}</Button>}</td>)}</tr>
+            <tr className="border-t border-border"><td className="py-2 pr-3" />{cols.map((c) => <td key={c.key} className="py-2 pr-3">{c.r && <div className="flex flex-col items-start gap-2">
+              <Button size="sm" variant="outline" aria-label={`Preview ${c.label.toLowerCase()} ${title}`} onClick={() => { if (c.r) onPreview(c.r, `${title} · ${c.label}`); }}>Preview {c.r.time}</Button>
+              <Button size="sm" disabled={c.r.date === saved.date && c.r.time === saved.time} aria-label={`Apply ${c.label.toLowerCase()} ${title}`} onClick={() => { if (c.r) onApply(c.r, `${title} · ${c.label}`); }}>{c.r.date === saved.date && c.r.time === saved.time ? "Saved time" : `Apply ${c.r.time}`}</Button>
+            </div>}</td>)}</tr>
           </tbody>
         </table>
       </div>
@@ -33,7 +36,7 @@ function Compare({ title, intro, cols, rows, b, onPreview, note, limit }: { titl
 
 const deg = (x: number) => <>{fmtLon(x)} <span className="text-xs text-muted-foreground">{x.toFixed(2)}°</span></>;
 
-export function TrutineCard({ b, initialOpen = false, onPreview, onReset }: { b: BirthData; initialOpen?: boolean; onPreview: (r: { date: string; time: string }, label: string) => void; onReset: () => void }) {
+export function TrutineCard({ b, initialOpen = false, onPreview, onApply, onReset }: { b: BirthData; initialOpen?: boolean; onApply: (r: { date: string; time: string }, label: string) => void; onPreview: (r: { date: string; time: string }, label: string) => void; onReset: () => void }) {
   type Method = "both" | "syzygy" | "epoch";
   const [method, setMethod] = useState<Method>("both");
   const [date, setDate] = useState(b.date);
@@ -43,6 +46,9 @@ export function TrutineCard({ b, initialOpen = false, onPreview, onReset }: { b:
   const [busy, setBusy] = useState(false);
   const run = () => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) { toast.error("Please set a birth date and starting time."); return; }
+    if (busy) return;
+    onReset();
+    setRes(null);
     setBusy(true);
     setTimeout(() => {
       try {
@@ -65,32 +71,32 @@ export function TrutineCard({ b, initialOpen = false, onPreview, onReset }: { b:
     <section className="glass rounded-2xl p-5">
       <h2 className="font-display text-2xl">Birth-time rectification</h2>
       <p className="mt-1 text-sm text-muted-foreground">Choose a method, confirm the birth date and starting time, then run the full search minute by minute. Judge each candidate yourself.</p>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <form onSubmit={(e) => { e.preventDefault(); run(); }} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1.5 sm:col-span-2 lg:col-span-4">
           <span className="text-xs uppercase tracking-widest text-muted-foreground">Method</span>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Rectification method">
             {([["both", "Both side by side"], ["syzygy", "Trutine of Hermes · syzygy"], ["epoch", "Prenatal epoch"]] as const).map(([id, label]) => (
-              <button key={id} type="button" role="radio" aria-checked={method === id} onClick={() => setMethod(id)}
-                className={`min-h-9 rounded-full border px-3 py-1 text-sm transition-colors ${method === id ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}>{label}</button>
+              <Button key={id} variant={method === id ? "default" : "outline"} disabled={busy} type="button" role="radio" aria-checked={method === id} onClick={() => setMethod(id)}
+                className={`min-h-9 rounded-full border px-3 py-1 text-sm transition-colors ${method === id ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}>{label}</Button>
             ))}
           </div>
         </div>
-        <div className="space-y-1.5"><Label htmlFor="rect-date">Birth date</Label><Input id="rect-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
-        <div className="space-y-1.5"><Label htmlFor="rect-time">Starting time (recorded)</Label><Input id="rect-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
+        <div className="space-y-1.5"><Label htmlFor="rect-date">Birth date</Label><Input id="rect-date" type="date" required disabled={busy} value={date} onChange={(e) => setDate(e.target.value)} /></div>
+        <div className="space-y-1.5"><Label htmlFor="rect-time">Starting time (recorded)</Label><Input id="rect-time" type="time" required disabled={busy} value={time} onChange={(e) => setTime(e.target.value)} /></div>
         <div className="space-y-1.5"><Label htmlFor="rect-window">Search range</Label>
-          <select id="rect-window" value={windowMin} onChange={(e) => setWindowMin(Number(e.target.value))} className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
+          <select disabled={busy} id="rect-window" value={windowMin} onChange={(e) => setWindowMin(Number(e.target.value))} className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
             {[30, 60, 120, 180, 240].map((m) => <option key={m} value={m} className="bg-popover">± {m >= 60 ? `${m / 60} h` : `${m} min`}</option>)}
           </select>
         </div>
-        <div className="flex items-end"><Button className="w-full" onClick={run} disabled={busy}>{busy ? "Searching the sky…" : "Run rectification"}</Button></div>
-      </div>
+        <div className="flex items-end"><Button type="submit" className="w-full" disabled={busy}>{busy ? "Searching the sky…" : "Run rectification"}</Button></div>
+      </form>
       <p className="mt-2 text-xs text-muted-foreground">Place: {b.place}. Previews use these settings; your saved chart changes only when you apply a time.</p>
       {res && (
         <div className="mt-5 space-y-8">
           <p className="text-xs text-muted-foreground">Results for {res.date} from {res.time}, searched ± {res.windowMin} minutes.</p>
-          {res.syz && <Compare title="Trutine of Hermes · prenatal syzygy" b={res} limit={res.windowMin} onPreview={onPreview}
+          {res.syz && <Compare title="Trutine of Hermes · prenatal syzygy" b={res} limit={res.windowMin} saved={b} onApply={onApply} onPreview={onPreview}
             intro={res.syz?.recorded ? `Preceding ${res.syz.recorded.syzygy.kind} on ${res.syz.recorded.syzygy.date.toLocaleDateString("en-GB", tz)} at ${fmtLon(res.syz.recorded.syzygy.lon)}. The rising or setting degree should meet it.` : "The degree of the preceding New or Full Moon should fall on the rising or setting degree."}
-            cols={cols(res.syz!)}
+            cols={cols(res.syz)}
             rows={[
               { label: "Syzygy degree", value: (r) => deg((r as never as { syzygy: { lon: number } }).syzygy.lon) },
               { label: "Rising", value: (r) => deg(r.asc) },
@@ -99,9 +105,9 @@ export function TrutineCard({ b, initialOpen = false, onPreview, onReset }: { b:
               { label: "Matched angle", value: (r) => r.pole },
             ]}
             note="Simplified animodar: at a Full Moon it uses the luminary above the horizon at birth. It does not apply Ptolemy's further adjustment by the ruling planet." />}
-          {res.epoch && <Compare title="Prenatal epoch · conception Moon" b={res} limit={res.windowMin} onPreview={onPreview}
+          {res.epoch && <Compare title="Prenatal epoch · conception Moon" b={res} limit={res.windowMin} saved={b} onApply={onApply} onPreview={onPreview}
             intro="The Moon near 273 days before birth should sit on the natal rising or setting degree, and the natal Moon on the conception horizon."
-            cols={cols(res.epoch!)}
+            cols={cols(res.epoch)}
             rows={[
               { label: "Conception", value: (r) => (r as never as { conception: Date }).conception.toLocaleDateString("en-GB", tz) },
               { label: "Moon at conception", value: (r) => deg((r as never as { conceptionMoon: number }).conceptionMoon) },

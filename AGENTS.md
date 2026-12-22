@@ -42,3 +42,5 @@ use the editor.
 - Rectification shows two labelled methods (prenatal syzygy = Trutine of Hermes, prenatal epoch) side by side; the names match the math the user verified.
 
 - Candidate previews are chart-page-only state; direct candidate Apply and preview Apply share the chart-page save handler, and comparisons stay mounted per chart ID so saving redraws the wheel without discarding the search.
+- Rectified history stores immutable selected-time snapshots and both methods' factors in localStorage; deletion never changes the active natal chart, and older applied times have no reconstructible provenance.
+- The Astrologer demo allowance is shared across threads in localStorage and resets by local calendar day; it is a presentation limit, not secure live-AI cost control or founder-code validation.

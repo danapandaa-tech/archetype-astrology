@@ -11,7 +11,8 @@ import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Button } from "@/components/ui/button";
 import { buildContext } from "@/lib/context";
 import { streamAstrologer } from "@/lib/stream-chat";
-import { uid, useActiveChart, useHouseSystem, useThreads, type ChatMsg, type Thread } from "@/lib/store";
+import { uid, useActiveChart, useHouseSystem, useThreads, useDemoAllowance, type ChatMsg, type Thread } from "@/lib/store";
+import { consumeDemo, remainingDemo, readDemoAllowance } from "@/lib/demo-allowance";
 import { AIModeControl, AIDemoNote } from "@/components/AIModeControl";
 import { useAIMode } from "@/lib/ai-mode";
 
@@ -70,6 +71,13 @@ export function ChatWindow({ thread }: { thread: Thread }) {
   const { chart } = useActiveChart();
   const [system] = useHouseSystem();
   const { live } = useAIMode();
+  const [allowance, setAllowance] = useDemoAllowance();
+  const [today, setToday] = useState(() => new Date());
+  const remaining = remainingDemo(allowance, today);
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(new Date()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [messages, setMessages] = useState<ChatMsg[]>(thread.messages);
   const [status, setStatus] = useState<ChatStatus>("ready");
   const [text, setText] = useState("");
@@ -83,6 +91,11 @@ export function ChatWindow({ thread }: { thread: Thread }) {
 
   const send = async (content: string) => {
     if (!content.trim() || status === "submitted" || status === "streaming") return;
+    if (!live) {
+      const stored = readDemoAllowance(localStorage.getItem("aa.demoAllowance"));
+      if (remainingDemo(stored) === 0) { setToday(new Date()); return; }
+      setAllowance(consumeDemo(stored));
+    }
     const user: ChatMsg = { id: uid(), role: "user", parts: [{ type: "text", text: content.trim() }] };
     const base = [...messages, user];
     setMessages(base); setText(""); setStatus("submitted");
@@ -114,7 +127,7 @@ export function ChatWindow({ thread }: { thread: Thread }) {
             <>
               <AstrologerIdentity />
               <div className="mx-auto grid max-w-2xl gap-2 sm:grid-cols-2">
-                {STARTERS.map((s) => <Button variant="outline" key={s} onClick={() => send(s)} className="h-auto whitespace-normal rounded-xl px-4 py-3 text-left text-sm">{s}</Button>)}
+                {STARTERS.map((s) => <Button variant="outline" key={s} disabled={!live && remaining === 0} onClick={() => send(s)} className="h-auto whitespace-normal rounded-xl px-4 py-3 text-left text-sm">{s}</Button>)}
               </div>
               {!chart && <p className="text-center text-xs text-muted-foreground">Tip: <Link to="/chart" className="text-primary underline">cast your chart</Link> so I can read your placements.</p>}
             </>
@@ -131,14 +144,20 @@ export function ChatWindow({ thread }: { thread: Thread }) {
         <ConversationScrollButton />
       </Conversation>
       <div className="p-3">
+        {!live && remaining === 0 && <div role="status" className="mb-3 border-t border-border pt-3 text-center text-sm">
+          <p className="font-display text-xl text-primary">Your daily reflections are complete.</p>
+          <p className="mt-1 text-muted-foreground">Return tomorrow, or request a founder access code.</p>
+          <Button asChild variant="link"><a href="mailto:contact@indigos.uk?subject=Archetype%20Astrology%20founder%20access">Contact contact@indigos.uk</a></Button>
+        </div>}
         <PromptInput onSubmit={(msg) => send(msg.text ?? "")}>
           <PromptInputTextarea ref={taRef} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask the Quantum Astrologer…" />
           <PromptInputFooter className="justify-between">
             <AIModeControl />
-            <PromptInputSubmit status={status} disabled={!text.trim() && status === "ready"} onStop={() => abort.current?.abort()} />
+            <PromptInputSubmit status={status} disabled={status === "ready" && (!text.trim() || (!live && remaining === 0))} onStop={() => abort.current?.abort()} />
           </PromptInputFooter>
         </PromptInput>
         <AIDemoNote />
+        {!live && remaining > 0 && <p className="mt-1 text-center text-xs text-muted-foreground">{remaining} demo reflections remaining today</p>}
       </div>
     </div>
   );

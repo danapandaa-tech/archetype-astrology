@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { fitLabel, syzygyCandidates, trutineCandidates, type SyzygyCandidates, type TrutineCandidates } from "@/lib/trutine";
 import type { BirthData } from "@/lib/astro";
 import { fmtLon, norm } from "@/lib/astro";
+import type { RectificationOrigin } from "@/lib/rectified";
 
 type Col = { key: string; label: string; r: { date: string; time: string; shiftMin: number; error: number; asc: number; mc: number; pole: string } | null };
 type Row = { label: string; value: (c: NonNullable<Col["r"]>) => React.ReactNode };
@@ -36,7 +37,7 @@ function Compare({ title, intro, cols, rows, b, onPreview, onApply, saved, note,
 
 const deg = (x: number) => <>{fmtLon(x)} <span className="text-xs text-muted-foreground">{x.toFixed(2)}°</span></>;
 
-export function TrutineCard({ b, initialOpen = false, onPreview, onApply, onReset }: { b: BirthData; initialOpen?: boolean; onApply: (r: { date: string; time: string }, label: string) => void; onPreview: (r: { date: string; time: string }, label: string) => void; onReset: () => void }) {
+export function TrutineCard({ b, initialOpen = false, onPreview, onApply, onReset }: { b: BirthData; initialOpen?: boolean; onApply: (r: { date: string; time: string }, label: string, origin?: RectificationOrigin) => void; onPreview: (r: { date: string; time: string }, label: string, origin?: RectificationOrigin) => void; onReset: () => void }) {
   type Method = "both" | "syzygy" | "epoch";
   const [method, setMethod] = useState<Method>("both");
   const [date, setDate] = useState(b.date);
@@ -94,7 +95,7 @@ export function TrutineCard({ b, initialOpen = false, onPreview, onApply, onRese
       {res && (
         <div className="mt-5 space-y-8">
           <p className="text-xs text-muted-foreground">Results for {res.date} from {res.time}, searched ± {res.windowMin} minutes.</p>
-          {res.syz && <Compare title="Trutine of Hermes · prenatal syzygy" b={res} limit={res.windowMin} saved={b} onApply={onApply} onPreview={onPreview}
+          {res.syz && <Compare title="Trutine of Hermes · prenatal syzygy" b={res} limit={res.windowMin} saved={b} onApply={(r, label) => onApply(r, label, res)} onPreview={(r, label) => onPreview(r, label, res)}
             intro={res.syz?.recorded ? `Preceding ${res.syz.recorded.syzygy.kind} on ${res.syz.recorded.syzygy.date.toLocaleDateString("en-GB", tz)} at ${fmtLon(res.syz.recorded.syzygy.lon)}. The rising or setting degree should meet it.` : "The degree of the preceding New or Full Moon should fall on the rising or setting degree."}
             cols={cols(res.syz)}
             rows={[
@@ -105,7 +106,7 @@ export function TrutineCard({ b, initialOpen = false, onPreview, onApply, onRese
               { label: "Matched angle", value: (r) => r.pole },
             ]}
             note="Simplified animodar: at a Full Moon it uses the luminary above the horizon at birth. It does not apply Ptolemy's further adjustment by the ruling planet." />}
-          {res.epoch && <Compare title="Prenatal epoch · conception Moon" b={res} limit={res.windowMin} saved={b} onApply={onApply} onPreview={onPreview}
+          {res.epoch && <Compare title="Prenatal epoch · conception Moon" b={res} limit={res.windowMin} saved={b} onApply={(r, label) => onApply(r, label, res)} onPreview={(r, label) => onPreview(r, label, res)}
             intro="The Moon near 273 days before birth should sit on the natal rising or setting degree, and the natal Moon on the conception horizon."
             cols={cols(res.epoch)}
             rows={[

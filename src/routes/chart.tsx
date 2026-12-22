@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
@@ -8,7 +8,8 @@ import { TrutineCard } from "@/components/TrutineCard";
 import { computeChart, fmtLon, PLANETS, SIGNS, ASPECTS, HOUSE_SYSTEMS, type BirthData } from "@/lib/astro";
 import { placementReading, ASPECT_MEANING, ordinal } from "@/lib/interpret";
 import { searchPlaces, type Place } from "@/lib/geo";
-import { uid, useActiveChart, useActiveChartId, useCharts, useHouseSystem } from "@/lib/store";
+import { uid, useActiveChart, useActiveChartId, useCharts, useHouseSystem, useRectifiedTimes } from "@/lib/store";
+import { rectifiedSnapshot, type RectificationOrigin } from "@/lib/rectified";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -77,8 +78,9 @@ function ChartPage() {
   const [activeId, setActive] = useActiveChartId();
   const [adding, setAdding] = useState(false);
   const [system, setSystem] = useHouseSystem();
+  const [, setRectified] = useRectifiedTimes();
   const [rectifyRequested, setRectifyRequested] = useState(false);
-  const [preview, setPreview] = useState<{ source: string; date: string; time: string; label: string } | null>(null);
+  const [preview, setPreview] = useState<{ source: string; date: string; time: string; label: string; origin?: RectificationOrigin } | null>(null);
   const source = b ? `${b.id}:${b.date}:${b.time}` : "";
   const candidate = preview?.source === source ? preview : null;
   const shown = b && candidate ? { ...b, date: candidate.date, time: candidate.time } : b;
@@ -87,9 +89,11 @@ function ChartPage() {
   useEffect(() => {
     if (rectifyRequested && b) scrollTo("rectification");
   }, [rectifyRequested, b?.id]);
-  const applyTime = (moment: { date: string; time: string }) => {
+  const applyTime = (moment: { date: string; time: string }, label = "Rectified time", origin?: RectificationOrigin) => {
     if (!b) return;
     try {
+      const record = rectifiedSnapshot({ ...b, date: moment.date, time: moment.time }, label, origin ?? { date: b.date, time: b.time, windowMin: 120 }, system, uid());
+      setRectified((records) => [record, ...records]);
       setCharts((cs) => cs.map((chart) => chart.id === b.id ? { ...chart, date: moment.date, time: moment.time } : chart));
       setPreview(null);
       toast.success(`Birth time saved: ${moment.date} at ${moment.time}.`);
@@ -113,6 +117,7 @@ function ChartPage() {
             </span>
           ))}
           {b && <Button variant="outline" size="sm" onClick={() => { setRectifyRequested(true); scrollTo("rectification"); }}>Birth-time rectification</Button>}
+          <Button asChild variant="outline" size="sm"><Link to="/rectified">Saved rectified times</Link></Button>
           <Button variant="outline" size="sm" onClick={() => setAdding((a) => !a)}>{adding ? "Cancel" : "+ New chart"}</Button>
         </div>
       )}
@@ -123,7 +128,7 @@ function ChartPage() {
             {candidate && <div className="flex flex-wrap items-center justify-between gap-3 border-y border-primary/40 py-3" role="status">
               <p className="text-sm text-primary">Preview · {candidate.label} · {candidate.date} at {candidate.time} <span className="text-muted-foreground">— saved time: {b.time}</span></p>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" onClick={() => { if (candidate) applyTime(candidate); }}>Apply as birth time</Button>
+                <Button size="sm" onClick={() => { if (candidate) applyTime(candidate, candidate.label, candidate.origin); }}>Apply as birth time</Button>
                 <Button size="sm" variant="outline" onClick={() => setPreview(null)}>Back to recorded</Button>
                 <Button size="sm" variant="ghost" onClick={() => scrollTo("rectification")}>Compare candidates</Button>
               </div>
@@ -160,8 +165,8 @@ function ChartPage() {
           </div>
           <div id="rectification" className="scroll-mt-24">
             <TrutineCard key={b.id} b={b} initialOpen={rectifyRequested}
-              onPreview={(r, label) => { setPreview({ source, date: r.date, time: r.time, label }); scrollTo("chart-preview"); }}
-              onApply={(r) => applyTime(r)}
+              onPreview={(r, label, origin) => { setPreview({ source, date: r.date, time: r.time, label, ...(origin ? { origin } : {}) }); scrollTo("chart-preview"); }}
+              onApply={(r, label, origin) => applyTime(r, label, origin)}
               onReset={() => setPreview(null)} />
           </div>
           <section>

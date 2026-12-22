@@ -17,6 +17,7 @@ import { Route as DreamsRouteImport } from './routes/dreams'
 import { Route as JournalRouteImport } from './routes/journal'
 import { Route as MoonRouteImport } from './routes/moon'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as RectifiedRouteImport } from './routes/rectified'
 import { Route as TransitsRouteImport } from './routes/transits'
 import { Route as ApiAstrologerRouteImport } from './routes/api/astrologer'
 import { Route as AstrologerIndexRouteImport } from './routes/astrologer.index'
@@ -62,6 +63,11 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RectifiedRoute = RectifiedRouteImport.update({
+  id: '/rectified',
+  path: '/rectified',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TransitsRoute = TransitsRouteImport.update({
   id: '/transits',
   path: '/transits',
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/journal': typeof JournalRoute
   '/moon': typeof MoonRoute
   '/profile': typeof ProfileRoute
+  '/rectified': typeof RectifiedRoute
   '/transits': typeof TransitsRoute
   '/api/astrologer': typeof ApiAstrologerRoute
   '/astrologer/$threadId': typeof AstrologerThreadIdRoute
@@ -106,6 +113,7 @@ export interface FileRoutesByTo {
   '/journal': typeof JournalRoute
   '/moon': typeof MoonRoute
   '/profile': typeof ProfileRoute
+  '/rectified': typeof RectifiedRoute
   '/transits': typeof TransitsRoute
   '/api/astrologer': typeof ApiAstrologerRoute
   '/astrologer/$threadId': typeof AstrologerThreadIdRoute
@@ -121,6 +129,7 @@ export interface FileRoutesById {
   '/journal': typeof JournalRoute
   '/moon': typeof MoonRoute
   '/profile': typeof ProfileRoute
+  '/rectified': typeof RectifiedRoute
   '/transits': typeof TransitsRoute
   '/api/astrologer': typeof ApiAstrologerRoute
   '/astrologer/$threadId': typeof AstrologerThreadIdRoute
@@ -137,6 +146,7 @@ export interface FileRouteTypes {
     | '/journal'
     | '/moon'
     | '/profile'
+    | '/rectified'
     | '/transits'
     | '/api/astrologer'
     | '/astrologer/$threadId'
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
     | '/journal'
     | '/moon'
     | '/profile'
+    | '/rectified'
     | '/transits'
     | '/api/astrologer'
     | '/astrologer/$threadId'
@@ -165,6 +176,7 @@ export interface FileRouteTypes {
     | '/journal'
     | '/moon'
     | '/profile'
+    | '/rectified'
     | '/transits'
     | '/api/astrologer'
     | '/astrologer/$threadId'
@@ -180,6 +192,7 @@ export interface RootRouteChildren {
   JournalRoute: typeof JournalRoute
   MoonRoute: typeof MoonRoute
   ProfileRoute: typeof ProfileRoute
+  RectifiedRoute: typeof RectifiedRoute
   TransitsRoute: typeof TransitsRoute
   ApiAstrologerRoute: typeof ApiAstrologerRoute
   AstrologerThreadIdRoute: typeof AstrologerThreadIdRoute
@@ -244,6 +257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rectified': {
+      id: '/rectified'
+      path: '/rectified'
+      fullPath: '/rectified'
+      preLoaderRoute: typeof RectifiedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/transits': {
       id: '/transits'
       path: '/transits'
@@ -284,6 +304,7 @@ const rootRouteChildren: RootRouteChildren = {
   JournalRoute: JournalRoute,
   MoonRoute: MoonRoute,
   ProfileRoute: ProfileRoute,
+  RectifiedRoute: RectifiedRoute,
   TransitsRoute: TransitsRoute,
   ApiAstrologerRoute: ApiAstrologerRoute,
   AstrologerThreadIdRoute: AstrologerThreadIdRoute,

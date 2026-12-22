@@ -7,6 +7,7 @@ import { useProfile } from "@/lib/store";
 
 export const NAV = [
   { to: "/chart", label: "Natal Chart" },
+  { to: "/rectified", label: "Rectified" },
   { to: "/transits", label: "Quantum Transits" },
   { to: "/moon", label: "Moon" },
   { to: "/chiron", label: "Chiron" },
@@ -26,9 +27,9 @@ export function SiteHeader() {
           <img src={mark} alt="" width={36} height={36} className="h-9 w-9" />
           <span className="font-display text-xl font-semibold tracking-wide text-iridescent">Archetype Astrology</span>
         </Link>
-        <nav className="ml-auto hidden items-center gap-1 lg:flex">
+        <nav className="ml-auto hidden items-center gap-1 xl:flex">
           {NAV.map((n) => (
-            <Link key={n.to} to={n.to} className="rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground" activeProps={{ className: "bg-secondary text-foreground" }}>
+              <Link key={n.to} to={n.to} className="rounded-full px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground" activeProps={{ className: "bg-secondary text-foreground" }}>
               {n.label}
             </Link>
           ))}
@@ -37,7 +38,7 @@ export function SiteHeader() {
           {profile.avatar ? <img src={profile.avatar} alt="" className="h-full w-full object-cover" /> : (profile.name?.[0]?.toUpperCase() ?? "✦")}
         </Link>
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger className="rounded-full border border-border p-3 lg:hidden" aria-label="Open menu"><Menu className="h-5 w-5" /></SheetTrigger>
+          <SheetTrigger className="rounded-full border border-border p-3 xl:hidden" aria-label="Open menu"><Menu className="h-5 w-5" /></SheetTrigger>
           <SheetContent side="right" className="border-border bg-background">
             <SheetTitle className="font-display text-2xl text-iridescent">Cosmic Navigation</SheetTitle>
             <nav className="mt-6 flex flex-col gap-1">

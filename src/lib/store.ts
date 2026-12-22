@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { BirthData, HouseSystem } from "./astro";
 import type { QuizResult } from "./archetypes";
+import type { RectifiedTime } from "./rectified";
+import type { DemoAllowance } from "./demo-allowance";
 
 const EVT = "aa-store";
 
@@ -61,6 +63,8 @@ export const useJournal = () => useLocal<JournalEntry[]>("aa.journal", []);
 export const useDreams = () => useLocal<Dream[]>("aa.dreams", []);
 export const useQuizResults = () => useLocal<QuizResult[]>("aa.quiz", []);
 export const useThreads = () => useLocal<Thread[]>("aa.threads", []);
+export const useRectifiedTimes = () => useLocal<RectifiedTime[]>("aa.rectified", []);
+export const useDemoAllowance = () => useLocal<DemoAllowance>("aa.demoAllowance", { day: "", used: 0 });
 
 export function useActiveChart() {
   const [charts, , ready] = useCharts();

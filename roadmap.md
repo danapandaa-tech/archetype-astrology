@@ -15,3 +15,6 @@
 - [x] Add visible pre-cast rectification choice and verify non-destructive candidate previews, restore and apply.
 
 - [x] Finish rectification method/date calculation, direct candidate Apply, saved-time redraw and persistence verification.
+
+- [x] Add Rectified history with both method breakdowns, saved Apply snapshots and individual deletion.
+- [x] Add a browser-only daily Astrologer demo allowance and founder-access invitation; verify zero-cost demo behavior (five replies confirmed).

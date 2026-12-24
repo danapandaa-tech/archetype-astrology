@@ -75,13 +75,15 @@ export function ChartWheel({ chart }: { chart: Chart }) {
         const p = pt(d.lon, d.r), tick = pt(d.lon, 188), tick2 = pt(d.lon, 180);
         return (
           <g key={d.key} role="button" tabIndex={0} aria-label={`${d.key} — explain`} className="cursor-pointer" onClick={() => setSel({ kind: "planet", key: d.key })} onKeyDown={key(() => setSel({ kind: "planet", key: d.key }))}>
+            <circle cx={p.x} cy={p.y} r={26} fill="transparent" className="md:hidden" />
             <circle cx={p.x} cy={p.y} r={14} fill={sel?.kind === "planet" && sel.key === d.key ? "var(--amethyst)" : "transparent"} fillOpacity={0.3} />
             <line x1={tick.x} y1={tick.y} x2={tick2.x} y2={tick2.y} stroke="var(--foreground)" />
             <text x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" fontSize="19" fill={d.key === "Chiron" ? "var(--amethyst)" : ["Uranus", "Neptune", "Pluto"].includes(d.key) ? "var(--nebula)" : "var(--foreground)"}>{d.glyph + "\uFE0E"}</text>
           </g>
         );
       })}
-      {(() => { const p = pt(chart.asc, 236); return <text x={p.x - 6} y={p.y} textAnchor="end" dominantBaseline="central" fontSize="11" fill="var(--gold)">ASC</text>; })()}
+      {/* The Ascendant always sits at the far left, so its label is turned to fit inside the edge. */}
+      <text transform={`translate(8 ${c}) rotate(-90)`} textAnchor="middle" dominantBaseline="central" fontSize="11" fill="var(--gold)">ASC</text>
       {(() => { const p = pt(chart.mc, 236); return <text x={p.x} y={p.y - 4} textAnchor="middle" fontSize="11" fill="var(--gold)">MC</text>; })()}
     </svg>
     <p className="mt-2 text-center text-xs text-muted-foreground">Tap a planet or aspect line to explore its meaning.</p>

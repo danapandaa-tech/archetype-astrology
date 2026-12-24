@@ -26,7 +26,13 @@ Core Features & Architecture:
 5. Design & User Experience:
    - Deep celestial aesthetic: velvety night-sky backgrounds, iridescent nebula glows, starlight gold and amethyst accents, refined typography, and smooth transitions.
    - Fully responsive layout with polished desktop header and mobile cosmic navigation.
-   - Complete local and cloud persistence for user birth charts, journal entries, and quiz results.
+   - Browser-only persistence for user birth charts, journal entries, and quiz results.
+
+## How the numbers are made
+
+- **Chart math runs in the browser** with [astronomy-engine](https://github.com/cosinekitty/astronomy). Chiron is interpolated from an embedded NASA JPL Horizons table (1900–2100). Only the place name typed into the search is sent out, to Open-Meteo, to find coordinates.
+- **Rectification gives candidate fits, not a confirmed birth time.** It tests each minute around a starting time with two simplified traditional methods (prenatal syzygy and prenatal epoch) and reports the angular error in degrees and arcminutes: Exact under 0.25°, Close under 1°, Moderate under 2.5°, Weak beyond that.
+- **Interpretations are symbolic.** Quantum language is metaphor, and the Astrologer runs from an authored local library unless live AI is switched on.
 
 This project was built with [Lovable](https://lovable.dev).
 

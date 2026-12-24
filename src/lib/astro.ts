@@ -1,19 +1,20 @@
 import * as A from "astronomy-engine";
+import { SIGN_ARCHETYPES } from "./archetypes";
 import { CHIRON_DELTAS, CHIRON_START_MS, CHIRON_STEP_DAYS } from "./chiron-ephemeris";
 
 export const SIGNS = [
-  { name: "Aries", glyph: "♈", element: "Fire", mode: "Cardinal", archetype: "the Warrior-Initiator" },
-  { name: "Taurus", glyph: "♉", element: "Earth", mode: "Fixed", archetype: "the Earth Keeper" },
-  { name: "Gemini", glyph: "♊", element: "Air", mode: "Mutable", archetype: "the Divine Messenger" },
-  { name: "Cancer", glyph: "♋", element: "Water", mode: "Cardinal", archetype: "the Great Mother" },
-  { name: "Leo", glyph: "♌", element: "Fire", mode: "Fixed", archetype: "the Sovereign Child" },
-  { name: "Virgo", glyph: "♍", element: "Earth", mode: "Mutable", archetype: "the Sacred Healer" },
-  { name: "Libra", glyph: "♎", element: "Air", mode: "Cardinal", archetype: "the Harmonizer" },
-  { name: "Scorpio", glyph: "♏", element: "Water", mode: "Fixed", archetype: "the Alchemist" },
-  { name: "Sagittarius", glyph: "♐", element: "Fire", mode: "Mutable", archetype: "the Seeker-Philosopher" },
-  { name: "Capricorn", glyph: "♑", element: "Earth", mode: "Cardinal", archetype: "the Elder Architect" },
-  { name: "Aquarius", glyph: "♒", element: "Air", mode: "Fixed", archetype: "the Visionary Rebel" },
-  { name: "Pisces", glyph: "♓", element: "Water", mode: "Mutable", archetype: "the Mystic Dreamer" },
+  { name: "Aries", glyph: "♈", element: "Fire", mode: "Cardinal", archetype: `the ${SIGN_ARCHETYPES.Aries}` },
+  { name: "Taurus", glyph: "♉", element: "Earth", mode: "Fixed", archetype: `the ${SIGN_ARCHETYPES.Taurus}` },
+  { name: "Gemini", glyph: "♊", element: "Air", mode: "Mutable", archetype: `the ${SIGN_ARCHETYPES.Gemini}` },
+  { name: "Cancer", glyph: "♋", element: "Water", mode: "Cardinal", archetype: `the ${SIGN_ARCHETYPES.Cancer}` },
+  { name: "Leo", glyph: "♌", element: "Fire", mode: "Fixed", archetype: `the ${SIGN_ARCHETYPES.Leo}` },
+  { name: "Virgo", glyph: "♍", element: "Earth", mode: "Mutable", archetype: `the ${SIGN_ARCHETYPES.Virgo}` },
+  { name: "Libra", glyph: "♎", element: "Air", mode: "Cardinal", archetype: `the ${SIGN_ARCHETYPES.Libra}` },
+  { name: "Scorpio", glyph: "♏", element: "Water", mode: "Fixed", archetype: `the ${SIGN_ARCHETYPES.Scorpio}` },
+  { name: "Sagittarius", glyph: "♐", element: "Fire", mode: "Mutable", archetype: `the ${SIGN_ARCHETYPES.Sagittarius}` },
+  { name: "Capricorn", glyph: "♑", element: "Earth", mode: "Cardinal", archetype: `the ${SIGN_ARCHETYPES.Capricorn}` },
+  { name: "Aquarius", glyph: "♒", element: "Air", mode: "Fixed", archetype: `the ${SIGN_ARCHETYPES.Aquarius}` },
+  { name: "Pisces", glyph: "♓", element: "Water", mode: "Mutable", archetype: `the ${SIGN_ARCHETYPES.Pisces}` },
 ] as const;
 
 export type PlanetKey =
@@ -84,16 +85,27 @@ export function fmtLon(lon: number) {
   return `${whole}°${String(min).padStart(2, "0")}′ ${SIGNS[sign].name}`;
 }
 
+const zoneFormats = new Map<string, Intl.DateTimeFormat>();
+/** Building a formatter is slow and rectification converts hundreds of times, so keep one per zone. */
+function zoneFormat(tz: string) {
+  let format = zoneFormats.get(tz);
+  if (!format) {
+    format = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+    });
+    zoneFormats.set(tz, format);
+  }
+  return format;
+}
+
 /** Convert a wall-clock time in an IANA zone into a UTC Date. */
 export function zonedToUtc(date: string, time: string, tz: string): Date {
   const [y, m, d] = date.split("-").map(Number);
   const [hh, mm] = time.split(":").map(Number);
   const guess = Date.UTC(y, m - 1, d, hh, mm);
   const offsetAt = (t: number) => {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
-      hour: "2-digit", minute: "2-digit", second: "2-digit",
-    }).formatToParts(new Date(t));
+    const parts = zoneFormat(tz).formatToParts(new Date(t));
     const g = (k: string) => Number(parts.find((p) => p.type === k)?.value);
     return Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"), g("minute"), g("second")) - t;
   };

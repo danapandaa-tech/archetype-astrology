@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { PageTitle, NeedChart } from "@/components/SiteHeader";
+import { EngineNote } from "@/components/EngineNote";
 import { MoonCard } from "@/components/MoonCard";
 import { computeChart, fmtLon, PLANETS, planetPositions, transitAspects } from "@/lib/astro";
 import { QUANTUM_FRAME } from "@/lib/interpret";
@@ -35,6 +36,7 @@ function Transits() {
             <div key={p.key} className="rounded-lg bg-muted px-3 py-2">{PLANETS.find((x) => x.key === p.key)?.glyph} {p.key} <span className="text-muted-foreground">{fmtLon(p.lon)}{p.retro && p.key !== "North Node" ? " ℞" : ""}</span></div>
           ))}
         </div>
+        <EngineNote className="mt-3" />
       </section>
       {!chart || !data.t ? <NeedChart /> : (
         <section>

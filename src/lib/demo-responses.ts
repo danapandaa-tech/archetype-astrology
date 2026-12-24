@@ -1,4 +1,5 @@
 import { keywordScore, MODERN_DREAM_SOURCE, relationshipReading, TRADITIONAL_SYMBOLS, type DreamLens } from "./symbolic-readings";
+import { SIGN_ARCHETYPES } from "./archetypes";
 
 export type DemoMode = "astrologer" | "dream";
 export type DemoEntry = { key: string; keywords: string[]; text: string };
@@ -6,18 +7,18 @@ export type DemoEntry = { key: string; keywords: string[]; text: string };
 const reflection = (title: string, body: string, question: string) => `### ${title}\n\n${body}\n\n*${question}*`;
 
 const zodiac = [
-  ["Aries", "Warrior-Initiator", "Courage is not the absence of tenderness. The Warrior begins where an honest desire meets a chosen action; its shadow mistakes urgency for truth.", "Where could you begin without declaring war on yourself?"],
-  ["Taurus", "Earth Keeper", "The Earth Keeper remembers that the body belongs to life. Constancy can become devotion or a refusal to change; the same rootedness holds both potentials.", "What nourishes you, and what merely keeps you comfortable?"],
-  ["Gemini", "Divine Messenger", "The Messenger moves between perspectives. Curiosity makes room for the unknown; its shadow gathers explanations to avoid meeting a feeling.", "Which conversation needs your presence more than your cleverness?"],
-  ["Cancer", "Great Mother", "The Great Mother protects the tender beginning. Care can be a shelter or an enclosure; awareness makes a boundary that lets love breathe.", "What would it mean to belong without becoming responsible for everyone?"],
-  ["Leo", "Sovereign Child", "The Sovereign Child longs to create without apologizing for being seen. Radiance is not domination; its shadow confuses recognition with permission to exist.", "What could you offer even if no one applauded?"],
-  ["Virgo", "Sacred Healer", "The Sacred Healer listens to the small things. Discernment can serve life or become a tribunal of perfection; the difference is whether care includes you.", "Where could good enough become an act of tenderness?"],
-  ["Libra", "Harmonizer", "The Harmonizer seeks a meeting of equals. Harmony becomes coherent when disagreement is allowed into the room; its shadow exchanges truth for approval.", "What honest difference could deepen a relationship?"],
-  ["Scorpio", "Alchemist", "The Alchemist accompanies what is hidden. Depth does not require suffering; its shadow holds tightly to control when vulnerability asks for an open hand.", "What are you ready to witness without possessing it?"],
-  ["Sagittarius", "Seeker-Philosopher", "The Seeker follows meaning beyond the familiar horizon. Faith can open inquiry or close it with certainty; wisdom remains willing to be surprised.", "Which belief could become a question again?"],
-  ["Capricorn", "Elder Architect", "The Elder Architect gives time a form. Responsibility becomes a container when it serves living needs, rather than a monument to endurance.", "What are you building that also makes room for rest?"],
-  ["Aquarius", "Visionary Rebel", "The Visionary Rebel hears an unfamiliar possibility. Liberation asks for belonging as well as distance; its shadow mistakes emotional exile for independence.", "How could your difference become a bridge rather than a wall?"],
-  ["Pisces", "Mystic Dreamer", "The Mystic Dreamer feels the porous edges of the self. Compassion needs a shoreline; coherence means keeping your own voice within the ocean of feeling.", "Which boundary could protect, rather than diminish, your sensitivity?"],
+  ["Aries", "The Innocent begins before there is proof. Hope makes the first step possible; its shadow mistakes urgency for truth and calls every warning a lack of faith.", "Where could you begin without declaring war on yourself?"],
+  ["Taurus", "The Ruler tends what must last. Steadiness can become stewardship or a refusal to change; the same rootedness holds both potentials.", "What nourishes you, and what merely keeps you comfortable?"],
+  ["Gemini", "The Jester moves between perspectives and lets the truth in sideways. Play makes room for the unknown; its shadow keeps talking to avoid meeting a feeling.", "Which conversation needs your presence more than your cleverness?"],
+  ["Cancer", "The Orphan knows what it is to need shelter, and so knows how to offer it. Care can be a refuge or an enclosure; awareness makes a boundary that lets love breathe.", "What would it mean to belong without becoming responsible for everyone?"],
+  ["Leo", "The Hero steps forward when it would be easier to stay unseen. Courage is not domination; its shadow confuses recognition with permission to exist.", "What could you offer even if no one applauded?"],
+  ["Virgo", "The Caregiver listens to the small things. Discernment can serve life or become a tribunal of perfection; the difference is whether care includes you.", "Where could good enough become an act of tenderness?"],
+  ["Libra", "The Lover seeks a meeting of equals. Harmony becomes coherent when disagreement is allowed into the room; its shadow exchanges truth for approval.", "What honest difference could deepen a relationship?"],
+  ["Scorpio", "The Magician accompanies what is hidden. Depth does not require suffering; its shadow holds tightly to control when vulnerability asks for an open hand.", "What are you ready to witness without possessing it?"],
+  ["Sagittarius", "The Explorer follows meaning beyond the familiar horizon. Faith can open inquiry or close it with certainty; wisdom remains willing to be surprised.", "Which belief could become a question again?"],
+  ["Capricorn", "The Sage gives time a form. Responsibility becomes a container when it serves living needs, rather than a monument to endurance.", "What are you building that also makes room for rest?"],
+  ["Aquarius", "The Rebel hears an unfamiliar possibility. Liberation asks for belonging as well as distance; its shadow mistakes emotional exile for independence.", "How could your difference become a bridge rather than a wall?"],
+  ["Pisces", "The Creator feels the porous edges of the self and gives them form. Compassion needs a shoreline; coherence means keeping your own voice within the ocean of feeling.", "Which boundary could protect, rather than diminish, your sensitivity?"],
 ] as const;
 
 const planets = [
@@ -26,7 +27,7 @@ const planets = [
   ["Moon", ["moon", "emotion", "inner child"], "The feeling beneath the story", "The Moon symbolizes memory, instinct and the emotional body. A familiar response may hold both protection and confinement. The observer effect is a metaphor here: noticing a feeling can open a choice where repetition once seemed inevitable.", "What feeling needs a home rather than an explanation?"],
   ["Mercury", ["mercury", "communication", "mind"], "The messenger between worlds", "Mercury symbolizes thought and language, a psychopomp between conscious understanding and what has not yet found words. Its gift is translation; its shadow turns explanation into a defense against experience.", "What truth could you speak simply, without proving it?"],
   ["Venus", ["venus", "love", "relationship", "beauty"], "The value beneath the longing", "Venus symbolizes attraction, relationship and what we cherish. The Lover can seek meeting or disappear into approval. Entanglement is a metaphor for relationship, not a reason to surrender a separate self.", "Where could intimacy include your own desire?"],
-  ["Mars", ["mars", "anger", "desire"], "A flame with a chosen direction", "Mars symbolizes assertion and desire. Anger can carry information without becoming a command. The Warrior's mature gift is an action that protects life rather than a reflex that repeats an old battle.", "What boundary could you express without attacking?"],
+  ["Mars", ["mars", "anger", "desire"], "A flame with a chosen direction", "Mars symbolizes assertion and desire. Anger can carry information without becoming a command. The mature gift of Mars is an action that protects life rather than a reflex that repeats an old battle.", "What boundary could you express without attacking?"],
   ["Jupiter", ["jupiter", "faith", "meaning"], "A horizon wide enough for doubt", "Jupiter symbolizes expansion and the search for meaning. The Sage grows through inquiry; its shadow inflates certainty. Possibility becomes useful when it meets one grounded act rather than a promise of endless abundance.", "Which possibility deserves a small experiment?"],
   ["Saturn", ["saturn", "boundary", "restriction"], "The pressure that builds a container", "Saturn symbolizes structure, time and responsibility. In superposition, the same heaviness holds two potentials: restriction that shrinks you, or structure that finally holds you. Awareness can help distinguish them. A Saturn–Moon contact, if present in a chart, can symbolize emotional containment; this demo does not establish that contact.", "What feeling in you is ready for a container, not a cure?"],
   ["Uranus", ["uranus", "awakening", "freedom"], "The lightning that opens a question", "Uranus symbolizes awakening and liberation from inherited patterns. The Rebel may disrupt compulsively or choose a truer form of belonging. Freedom is not a prediction of upheaval; it is an invitation to notice where a familiar identity has grown too narrow.", "What could you change without abandoning everything that holds you?"],
@@ -44,21 +45,28 @@ const anglesAndAspects = [
 ] as const;
 
 const extraArchetypes = [
+  ["Innocent", "Trust is a way of beginning. It deepens when it can look at a hard fact without closing its eyes.", "What could you hope for and still see clearly?"],
+  ["Orphan", "The one who was left out often learns how to leave a door open. Belonging grows through honest need, not through proof of hurt.", "Whom could you let know that you need something?"],
+  ["Hero", "Courage serves something larger than winning. Its shadow keeps finding battles because rest feels like defeat.", "Which fight are you ready to set down?"],
+  ["Jester", "Laughter can open a locked room or guard its door. Play becomes honest when the joke does not have to hide the feeling.", "What would you say if you were not being funny?"],
   ["Sage", "Knowledge ripens into wisdom when it can sit beside an unanswered feeling.", "What can you listen to without explaining?"],
-  ["Healer", "Care becomes coherent when the one offering it is included in its circle.", "Could you receive care without earning it?"],
+  ["Caregiver", "Care becomes coherent when the one offering it is included in its circle.", "Could you receive care without earning it?"],
   ["Rebel", "Liberation has a direction; disruption alone can become another inherited pattern.", "What are you rebelling toward?"],
   ["Lover", "Devotion need not erase the self; intimacy can hold difference without making it exile.", "How could you court your own soul today?"],
   ["Magician", "Seeing hidden patterns invites responsibility, not ownership of another person's becoming.", "Where could you use your power transparently?"],
-  ["Sovereign", "Mature authority blesses what it leads; its shadow confuses control with safety.", "What could you guide without commanding?"],
+  ["Ruler", "Mature authority blesses what it leads; its shadow confuses control with safety.", "What could you guide without commanding?"],
   ["Explorer", "The pilgrimage can move inward; novelty is not the only doorway to freedom.", "What unfamiliar depth exists in one familiar place?"],
   ["Creator", "Imagination asks for embodiment rather than perfection. A small unfinished work can break an old spell of waiting.", "What could you make without asking it to prove your worth?"],
 ] as const;
 
+/** Words visitors may still use for two renamed archetypes. */
+const FORMER_NAMES: Record<string, string[]> = { Caregiver: ["healer"], Ruler: ["sovereign"] };
+
 export const ASTROLOGER_DEMOS: DemoEntry[] = [
   ...planets.map(([key, keywords, title, body, question]) => ({ key, keywords: [...keywords], text: reflection(title, body, question) })),
   ...anglesAndAspects.map(([key, keywords, title, body, question]) => ({ key, keywords: [...keywords], text: reflection(title, body, question) })),
-  ...zodiac.map(([key, archetype, body, question]) => ({ key, keywords: [key.toLowerCase(), archetype.toLowerCase()], text: reflection(`${key} — the ${archetype}`, `${body} This is an archetypal lens, not an assertion that this sign occupies a particular place in your chart. Quantum potential is metaphor for the choices awareness makes available.`, question) })),
-  ...extraArchetypes.map(([key, body, question]) => ({ key, keywords: [key.toLowerCase()], text: reflection(`The ${key} within`, `${body} In Jungian language, the gift and its Shadow coexist; observing them can make a habitual pattern into a conscious choice.`, question) })),
+  ...zodiac.map(([key, body, question]) => ({ key, keywords: [key.toLowerCase(), SIGN_ARCHETYPES[key].toLowerCase()], text: reflection(`${key} — the ${SIGN_ARCHETYPES[key]}`, `${body} This is an archetypal lens, not an assertion that this sign occupies a particular place in your chart. Quantum potential is metaphor for the choices awareness makes available.`, question) })),
+  ...extraArchetypes.map(([key, body, question]) => ({ key, keywords: [key.toLowerCase(), ...(FORMER_NAMES[key] ?? [])], text: reflection(`The ${key} within`, `${body} In Jungian language, the gift and its Shadow coexist; observing them can make a habitual pattern into a conscious choice.`, question) })),
 ];
 
 const dreamSymbols = [

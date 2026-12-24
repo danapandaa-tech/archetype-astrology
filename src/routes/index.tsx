@@ -12,7 +12,7 @@ export const Route = createFileRoute("/")({
 });
 
 const MODULES = [
-  { to: "/chart", t: "Natal Chart", d: "Sun, Moon, Rising, houses and aspects calculated from your birth moment." },
+  { to: "/chart", t: "Natal Chart", d: "Sun, Moon, Rising, houses and aspects, computed in your browser with astronomy-engine." },
   { to: "/transits", t: "Quantum Transits", d: "Today's sky as a probability horizon of potentials awaiting your awareness." },
   { to: "/chiron", t: "Chiron Sanctuary", d: "Your sacred wound, its childhood roots, and the gift it becomes." },
   { to: "/dreams", t: "Dream Interpreter", d: "Log dreams and decode Shadow, Anima/Animus and Self symbols." },
@@ -54,6 +54,10 @@ function Home() {
       </section>
       <TodayCard />
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Link to="/rectified" className="glass group rounded-2xl p-6 ring-1 ring-primary/40 transition-transform hover:-translate-y-1 sm:col-span-2 lg:col-span-3">
+          <h2 className="font-display text-3xl group-hover:text-primary">Birth-time rectification</h2>
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Unsure of your birth time? Compare candidate times by two traditional methods, with every angular error in plain sight. It opens with a worked example.</p>
+        </Link>
         {MODULES.map((m) => (
           <Link key={m.to} to={m.to} className="glass group rounded-2xl p-6 transition-transform hover:-translate-y-1">
             <h2 className="font-display text-2xl group-hover:text-primary">{m.t}</h2>

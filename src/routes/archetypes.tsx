@@ -18,7 +18,7 @@ function Profile({ r }: { r: QuizResult }) {
       <div className="grid gap-4 md:grid-cols-3">
         {r.dominant.map((k, i) => (
           <div key={k} className={`glass rounded-2xl p-6 ${i === 0 ? "ring-1 ring-primary" : ""}`}>
-            <p className="text-xs uppercase tracking-widest text-primary">{i === 0 ? "Dominant" : i === 1 ? "Secondary" : "Tertiary"} · {ARCHETYPES[k].planet}</p>
+            <p className="text-xs uppercase tracking-widest text-primary">{i === 0 ? "Dominant" : i === 1 ? "Secondary" : "Tertiary"} · {ARCHETYPES[k].sign}</p>
             <h3 className="mt-1 font-display text-3xl">The {k}</h3>
             <p className="mt-2 text-sm">{ARCHETYPES[k].gift}</p>
           </div>
@@ -53,7 +53,7 @@ function Archetypes() {
   };
   return (
     <div className="space-y-8">
-      <PageTitle eyebrow="Spiritual profile" title="Archetype Discovery">Ten questions to map the archetypal powers that move through you — and the shadows that follow.</PageTitle>
+      <PageTitle eyebrow="Spiritual profile" title="Archetype Discovery">Twelve questions to map the archetypal powers that move through you — and the shadows that follow.</PageTitle>
       {taking ? (
         <div className="glass mx-auto max-w-2xl rounded-2xl p-8">
           <Progress value={(step / QUIZ.length) * 100} className="mb-6 h-1.5" />

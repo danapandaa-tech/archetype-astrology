@@ -7,7 +7,7 @@ import { useProfile } from "@/lib/store";
 
 export const NAV = [
   { to: "/chart", label: "Natal Chart" },
-  { to: "/rectified", label: "Rectified" },
+  { to: "/rectified", label: "Rectification" },
   { to: "/transits", label: "Quantum Transits" },
   { to: "/moon", label: "Moon" },
   { to: "/chiron", label: "Chiron" },

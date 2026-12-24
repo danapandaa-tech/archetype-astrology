@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { BirthData, HouseSystem } from "./astro";
-import type { QuizResult } from "./archetypes";
+import { canonicalResult, type QuizResult } from "./archetypes";
 import type { RectifiedTime } from "./rectified";
 import type { DemoAllowance } from "./demo-allowance";
 
@@ -61,7 +61,11 @@ export const useCharts = () => useLocal<BirthData[]>("aa.charts", []);
 export const useActiveChartId = () => useLocal<string | null>("aa.activeChart", null);
 export const useJournal = () => useLocal<JournalEntry[]>("aa.journal", []);
 export const useDreams = () => useLocal<Dream[]>("aa.dreams", []);
-export const useQuizResults = () => useLocal<QuizResult[]>("aa.quiz", []);
+export function useQuizResults() {
+  const [saved, setSaved, ready] = useLocal<QuizResult[]>("aa.quiz", []);
+  const results = useMemo(() => saved.map(canonicalResult), [saved]);
+  return [results, setSaved, ready] as const;
+}
 export const useThreads = () => useLocal<Thread[]>("aa.threads", []);
 export const useRectifiedTimes = () => useLocal<RectifiedTime[]>("aa.rectified", []);
 export const useDemoAllowance = () => useLocal<DemoAllowance>("aa.demoAllowance", { day: "", used: 0 });

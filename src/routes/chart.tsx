@@ -4,12 +4,14 @@ import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { PageTitle } from "@/components/SiteHeader";
 import { ChartWheel } from "@/components/ChartWheel";
+import { EngineNote } from "@/components/EngineNote";
 import { TrutineCard } from "@/components/TrutineCard";
 import { computeChart, fmtLon, PLANETS, SIGNS, ASPECTS, HOUSE_SYSTEMS, type BirthData } from "@/lib/astro";
 import { placementReading, ASPECT_MEANING, ordinal } from "@/lib/interpret";
 import { searchPlaces, type Place } from "@/lib/geo";
-import { uid, useActiveChart, useActiveChartId, useCharts, useHouseSystem, useRectifiedTimes } from "@/lib/store";
-import { rectifiedSnapshot, type RectificationOrigin } from "@/lib/rectified";
+import { uid, useActiveChart, useActiveChartId, useCharts, useHouseSystem } from "@/lib/store";
+import type { RectificationOrigin } from "@/lib/rectified";
+import { useApplyTime, type Moment } from "@/lib/use-apply-time";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -30,14 +32,24 @@ function BirthForm({ onDone }: { onDone: (rectify: boolean) => void }) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Place[]>([]);
   const [place, setPlace] = useState<Place | null>(null);
+  const [search, setSearch] = useState<"idle" | "searching" | "empty" | "failed">("idle");
   useEffect(() => {
     if (place && q === place.name) return undefined;
-    const t = setTimeout(() => { searchPlaces(q).then(setResults).catch(() => setResults([])); }, 300);
-    return () => clearTimeout(t);
+    setResults([]);
+    if (q.trim().length < 2) { setSearch("idle"); return undefined; }
+    setSearch("searching");
+    let current = true;
+    const t = setTimeout(() => {
+      searchPlaces(q)
+        .then((found) => { if (current) { setResults(found); setSearch(found.length ? "idle" : "empty"); } })
+        .catch(() => { if (current) setSearch("failed"); });
+    }, 300);
+    return () => { current = false; clearTimeout(t); };
   }, [q, place]);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!date || !time || !place) { toast.error("Please add a birth date, time and place."); return; }
+    if (!date || !time) { toast.error("Please add a birth date and time."); return; }
+    if (!place) { toast.error("Please search for your birth place and pick it from the list."); document.getElementById("p")?.focus(); return; }
     const b: BirthData = { id: uid(), name: name || "My chart", date, time, place: place.name, lat: place.lat, lon: place.lon, tz: place.tz, createdAt: Date.now() };
     setCharts((cs) => [...cs, b]);
     setActive(b.id);
@@ -55,10 +67,15 @@ function BirthForm({ onDone }: { onDone: (rectify: boolean) => void }) {
         {!place && results.length > 0 && (
           <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-border bg-popover">
             {results.map((r) => (
-              <li key={r.name + r.lat}><button type="button" className="w-full px-3 py-2 text-left text-sm hover:bg-secondary" onClick={() => { setPlace(r); setQ(r.name); setResults([]); }}>{r.name} <span className="text-xs text-muted-foreground">{r.tz}</span></button></li>
+              <li key={r.name + r.lat}><button type="button" className="min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-secondary" onClick={() => { setPlace(r); setQ(r.name); setResults([]); }}>{r.name} <span className="text-xs text-muted-foreground">{r.tz}</span></button></li>
             ))}
           </ul>
         )}
+        <p role="status" className="text-xs text-muted-foreground empty:hidden">
+          {!place && search === "searching" && "Searching…"}
+          {!place && search === "empty" && "No place found. Try the nearest larger town, or another spelling."}
+          {!place && search === "failed" && "Place search is unavailable right now. Check your connection, then edit the name to try again."}
+        </p>
         {place && <p className="text-xs text-muted-foreground">{place.lat.toFixed(2)}°, {place.lon.toFixed(2)}° · {place.tz}</p>}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4 md:col-span-2">
@@ -66,8 +83,9 @@ function BirthForm({ onDone }: { onDone: (rectify: boolean) => void }) {
           <Checkbox id="rectify" checked={rectify} onCheckedChange={(checked) => setRectify(checked === true)} />
           <Label htmlFor="rectify" className="cursor-pointer">Need birth-time rectification?</Label>
         </div>
-        <Button type="submit">{rectify ? "Cast chart & compare times" : "Cast chart"}</Button>
+        <Button type="submit" className="h-11 w-full sm:w-auto md:h-9">{rectify ? "Cast chart & compare times" : "Cast chart"}</Button>
       </div>
+      <p className="text-xs text-muted-foreground md:col-span-2">The chart is calculated and saved in this browser. Only the place name you type is sent out, to Open-Meteo, to find its coordinates.</p>
     </form>
   );
 }
@@ -78,7 +96,7 @@ function ChartPage() {
   const [activeId, setActive] = useActiveChartId();
   const [adding, setAdding] = useState(false);
   const [system, setSystem] = useHouseSystem();
-  const [, setRectified] = useRectifiedTimes();
+  const saveTime = useApplyTime();
   const [rectifyRequested, setRectifyRequested] = useState(false);
   const [preview, setPreview] = useState<{ source: string; date: string; time: string; label: string; origin?: RectificationOrigin } | null>(null);
   const source = b ? `${b.id}:${b.date}:${b.time}` : "";
@@ -89,36 +107,37 @@ function ChartPage() {
   useEffect(() => {
     if (rectifyRequested && b) scrollTo("rectification");
   }, [rectifyRequested, b?.id]);
-  const applyTime = (moment: { date: string; time: string }, label = "Rectified time", origin?: RectificationOrigin) => {
-    if (!b) return;
-    try {
-      const record = rectifiedSnapshot({ ...b, date: moment.date, time: moment.time }, label, origin ?? { date: b.date, time: b.time, windowMin: 120 }, system, uid());
-      setRectified((records) => [record, ...records]);
-      setCharts((cs) => cs.map((chart) => chart.id === b.id ? { ...chart, date: moment.date, time: moment.time } : chart));
-      setPreview(null);
-      toast.success(`Birth time saved: ${moment.date} at ${moment.time}.`);
-      scrollTo("chart-preview");
-    } catch {
-      toast.error("Your browser could not save this time. Please free some storage and try again.");
-    }
+  const applyTime = (moment: Moment, label?: string, origin?: RectificationOrigin) => {
+    if (!b || !saveTime(b, moment, label, origin)) return;
+    setPreview(null);
+    scrollTo("chart-preview");
+  };
+  const removeChart = (chart: BirthData) => {
+    const before = charts;
+    setCharts((cs) => cs.filter((y) => y.id !== chart.id));
+    toast(`${chart.name} deleted.`, { action: { label: "Undo", onClick: () => setCharts((cs) => {
+      if (cs.some((y) => y.id === chart.id)) return cs;
+      const at = before.findIndex((y) => y.id === chart.id);
+      return [...cs.slice(0, at), chart, ...cs.slice(at)];
+    }) } });
   };
   if (!ready) return null;
   return (
     <div>
-      <PageTitle eyebrow="The astronomical engine" title={b ? b.name : "Cast your natal chart"}>
+      <PageTitle eyebrow="Computed in your browser" title={b ? b.name : "Cast your natal chart"}>
         {b ? `Born ${b.date} at ${b.time} · ${b.place}` : "Enter your birth moment. Time and place determine your Ascendant and houses."}
       </PageTitle>
       {charts.length > 0 && (
         <div className="mb-6 flex flex-wrap items-center gap-2">
           {charts.map((x) => (
-            <span key={x.id} className={`flex items-center gap-1 rounded-full border px-3 py-1 text-sm ${(activeId ?? charts[0].id) === x.id ? "border-primary text-primary" : "border-border text-muted-foreground"}`}>
-              <button onClick={() => setActive(x.id)}>{x.name}</button>
-              <button aria-label={`Delete ${x.name}`} onClick={() => setCharts((cs) => cs.filter((y) => y.id !== x.id))}><Trash2 className="h-3.5 w-3.5" /></button>
+            <span key={x.id} className={`flex max-w-full items-center rounded-full border pl-1 text-sm ${(activeId ?? charts[0].id) === x.id ? "border-primary text-primary" : "border-border text-muted-foreground"}`}>
+              <button className="min-h-11 min-w-0 truncate px-3 md:min-h-8" aria-pressed={(activeId ?? charts[0].id) === x.id} onClick={() => setActive(x.id)}>{x.name}</button>
+              <button className="flex h-11 w-11 shrink-0 items-center justify-center md:h-8 md:w-8" aria-label={`Delete ${x.name}`} onClick={() => removeChart(x)}><Trash2 className="h-3.5 w-3.5" /></button>
             </span>
           ))}
-          {b && <Button variant="outline" size="sm" onClick={() => { setRectifyRequested(true); scrollTo("rectification"); }}>Birth-time rectification</Button>}
-          <Button asChild variant="outline" size="sm"><Link to="/rectified">Saved rectified times</Link></Button>
-          <Button variant="outline" size="sm" onClick={() => setAdding((a) => !a)}>{adding ? "Cancel" : "+ New chart"}</Button>
+          {b && <Button variant="outline" size="sm" className="h-11 md:h-8" onClick={() => { setRectifyRequested(true); scrollTo("rectification"); }}>Birth-time rectification</Button>}
+          <Button asChild variant="outline" size="sm" className="h-11 md:h-8"><Link to="/rectified">Saved rectified times</Link></Button>
+          <Button variant="outline" size="sm" className="h-11 md:h-8" onClick={() => setAdding((a) => !a)}>{adding ? "Cancel" : "+ New chart"}</Button>
         </div>
       )}
       {(!b || adding) && <div className="mb-10"><BirthForm onDone={(rectify) => { setAdding(false); setPreview(null); setRectifyRequested(rectify); }} /></div>}
@@ -126,26 +145,26 @@ function ChartPage() {
         <div className="space-y-10">
           <div id="chart-preview" className="scroll-mt-24 space-y-4">
             {candidate && <div className="flex flex-wrap items-center justify-between gap-3 border-y border-primary/40 py-3" role="status">
-              <p className="text-sm text-primary">Preview · {candidate.label} · {candidate.date} at {candidate.time} <span className="text-muted-foreground">— saved time: {b.time}</span></p>
+              <p className="text-sm text-primary">Candidate preview · {candidate.label} · {candidate.date} at {candidate.time} <span className="text-muted-foreground">— saved time: {b.time}</span></p>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" onClick={() => { if (candidate) applyTime(candidate, candidate.label, candidate.origin); }}>Apply as birth time</Button>
-                <Button size="sm" variant="outline" onClick={() => setPreview(null)}>Back to recorded</Button>
-                <Button size="sm" variant="ghost" onClick={() => scrollTo("rectification")}>Compare candidates</Button>
+                <Button size="sm" className="h-11 md:h-8" onClick={() => { if (candidate) applyTime(candidate, candidate.label, candidate.origin); }}>Apply as birth time</Button>
+                <Button size="sm" className="h-11 md:h-8" variant="outline" onClick={() => setPreview(null)}>Back to recorded</Button>
+                <Button size="sm" className="h-11 md:h-8" variant="ghost" onClick={() => scrollTo("rectification")}>Compare candidates</Button>
               </div>
             </div>}
-          <div className="grid gap-8 lg:grid-cols-[480px_1fr]">
-            <div className="glass flex items-center justify-center rounded-2xl p-4"><ChartWheel chart={c} /></div>
-            <div className="glass overflow-x-auto rounded-2xl p-5">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)]">
+            <div className="glass flex items-center justify-center rounded-2xl p-2 sm:p-4"><ChartWheel chart={c} /></div>
+            <div className="glass min-w-0 rounded-2xl p-4 sm:p-5">
               <div className="mb-4 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="House system">
                 <span className="text-xs uppercase tracking-widest text-muted-foreground">House system</span>
                 {HOUSE_SYSTEMS.map((h) => (
                   <button key={h.id} role="radio" aria-checked={system === h.id} onClick={() => setSystem(h.id)}
-                    className={`rounded-full border px-3 py-1 text-sm transition-colors ${system === h.id ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}>{h.label}</button>
+                    className={`min-h-11 rounded-full border px-4 py-1 text-sm transition-colors md:min-h-8 md:px-3 ${system === h.id ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}>{h.label}</button>
                 ))}
               </div>
               {c.houseFallback && <p className="mb-3 text-xs text-destructive">Placidus can't be calculated this close to the poles, so Equal House is shown.</p>}
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-xs uppercase tracking-widest text-primary"><th className="pb-2">Point</th><th>Position</th><th>House</th></tr></thead>
+                <thead><tr className="text-left text-xs uppercase tracking-widest text-primary"><th className="pb-2">Point</th><th className="pb-2">Position</th><th className="pb-2">House</th></tr></thead>
                 <tbody>
                   {c.positions.map((p) => (
                     <tr key={p.key} className="border-t border-border">
@@ -158,8 +177,9 @@ function ChartPage() {
                   <tr className="border-t border-border"><td className="py-2">MC Midheaven</td><td>{fmtLon(c.mc)}</td><td>—</td></tr>
                 </tbody>
               </table>
-              <div className="mt-4 grid grid-cols-3 gap-1 text-xs text-muted-foreground sm:grid-cols-4">{c.houses.map((h, i) => <span key={i}>{ordinal(i + 1)}: {fmtLon(h)}</span>)}</div>
-              <p className="mt-3 text-xs text-muted-foreground">Tropical zodiac · {c.houseSystem === "placidus" ? "Placidus" : "Equal House"} cusps · Chiron from NASA JPL Horizons data.</p>
+              <div className="mt-4 grid grid-cols-2 gap-1 text-xs text-muted-foreground sm:grid-cols-4">{c.houses.map((h, i) => <span key={i}>{ordinal(i + 1)}: {fmtLon(h)}</span>)}</div>
+              <EngineNote className="mt-3" year={Number((shown ?? b).date.slice(0, 4))} />
+              <p className="mt-1 text-xs text-muted-foreground">Tropical zodiac · {c.houseSystem === "placidus" ? "Placidus" : "Equal House"} cusps · The interpretations are symbolic readings, not measurements.</p>
             </div>
           </div>
           </div>

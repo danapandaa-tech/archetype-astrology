@@ -41,6 +41,8 @@ use the editor.
 - Local Trutine comparisons rank earlier and later candidates independently by angular mismatch, using proximity only for ties; this preserves both directions without claiming a verified birth time.
 - Rectification shows two labelled methods (prenatal syzygy = Trutine of Hermes, prenatal epoch) side by side; the names match the math the user verified.
 
-- Candidate previews are chart-page-only state; direct candidate Apply and preview Apply share the chart-page save handler, and comparisons stay mounted per chart ID so saving redraws the wheel without discarding the search.
+- Candidate previews are chart-page-only state; every Apply (chart page, preview, `/rectified`) goes through `src/lib/use-apply-time.ts`, and comparisons stay mounted per chart ID so saving redraws the wheel without discarding the search.
 - Rectified history stores immutable selected-time snapshots and both methods' factors in localStorage; deletion never changes the active natal chart, and older applied times have no reconstructible provenance.
+- Archetype names come only from `src/lib/archetypes.ts`: the canonical twelve, one per sign. Quiz results saved under older names are translated on read.
+- `/rectified` runs the search for the active chart, or for a labelled read-only example when no chart is saved. Fit labels grade the angular error only; never call a result a true or confirmed birth time.
 - The Astrologer demo allowance is shared across threads in localStorage and resets by local calendar day; it is a presentation limit, not secure live-AI cost control or founder-code validation.

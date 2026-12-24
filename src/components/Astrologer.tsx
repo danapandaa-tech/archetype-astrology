@@ -13,7 +13,7 @@ import { buildContext } from "@/lib/context";
 import { streamAstrologer } from "@/lib/stream-chat";
 import { uid, useActiveChart, useHouseSystem, useThreads, useDemoAllowance, type ChatMsg, type Thread } from "@/lib/store";
 import { consumeDemo, remainingDemo, readDemoAllowance } from "@/lib/demo-allowance";
-import { AIModeControl, AIDemoNote } from "@/components/AIModeControl";
+import { AIModeControl, AIDemoNote, LiveReadingLabel } from "@/components/AIModeControl";
 import { useAIMode } from "@/lib/ai-mode";
 
 const STARTERS = [
@@ -70,7 +70,7 @@ export function ChatWindow({ thread }: { thread: Thread }) {
   const [, setThreads] = useThreads();
   const { chart } = useActiveChart();
   const [system] = useHouseSystem();
-  const { live } = useAIMode();
+  const { live, setLive } = useAIMode();
   const [allowance, setAllowance] = useDemoAllowance();
   const [today, setToday] = useState(() => new Date());
   const remaining = remainingDemo(allowance, today);
@@ -102,17 +102,21 @@ export function ChatWindow({ thread }: { thread: Thread }) {
     const ac = new AbortController(); abort.current = ac;
     const asst: ChatMsg = { id: uid(), role: "assistant", parts: [{ type: "text", text: "" }] };
     let acc = "";
+    let source: ChatMsg["source"];
     try {
-      await streamAstrologer(
+      const result = await streamAstrologer(
         { mode: "astrologer", context: buildContext(chart, undefined, system), messages: base.map((m) => ({ role: m.role, content: m.parts[0].text })) },
-        (d) => { acc += d; setStatus("streaming"); setMessages([...base, { ...asst, parts: [{ type: "text", text: acc }] }]); },
+        (d, from) => { acc += d; source = from; setStatus("streaming"); setMessages([...base, { ...asst, parts: [{ type: "text", text: acc }], source }]); },
         ac.signal,
-         live,
+        live,
       );
-      const final = [...base, { ...asst, parts: [{ type: "text" as const, text: acc }] }];
+      // A capped visitor continues on the demo library, which has its own daily allowance.
+      if (live && result.source === "demo") setAllowance(consumeDemo(readDemoAllowance(localStorage.getItem("aa.demoAllowance"))));
+      if (result.capped) setLive(false);
+      const final = [...base, { ...asst, parts: [{ type: "text" as const, text: acc }], source: result.source, ...(result.notice ? { notice: result.notice } : {}) }];
       setMessages(final); persist(final); setStatus("ready");
     } catch (e) {
-      if (acc) { const partial = [...base, { ...asst, parts: [{ type: "text" as const, text: acc }] }]; setMessages(partial); persist(partial); }
+      if (acc) { const partial = [...base, { ...asst, parts: [{ type: "text" as const, text: acc }], ...(source ? { source } : {}) }]; setMessages(partial); persist(partial); }
       else persist(base);
       if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error ? e.message : "Something went wrong");
       setStatus("ready");
@@ -135,7 +139,11 @@ export function ChatWindow({ thread }: { thread: Thread }) {
           {messages.map((m) => (
             <Message key={m.id} from={m.role}>
               <MessageContent className={m.role === "user" ? "group-[.is-user]:bg-primary group-[.is-user]:text-primary-foreground" : ""}>
-                {m.role === "assistant" ? <MessageResponse>{m.parts.map((p) => p.text).join("")}</MessageResponse> : m.parts.map((p, i) => <p key={i} className="whitespace-pre-wrap">{p.text}</p>)}
+                {m.role === "assistant" ? <>
+                  {m.source === "live" && <LiveReadingLabel />}
+                  {m.notice && <p role="status" className="text-xs text-muted-foreground">{m.notice}</p>}
+                  <MessageResponse>{m.parts.map((p) => p.text).join("")}</MessageResponse>
+                </> : m.parts.map((p, i) => <p key={i} className="whitespace-pre-wrap">{p.text}</p>)}
               </MessageContent>
             </Message>
           ))}

@@ -34,7 +34,9 @@ use the editor.
 - Astronomy is computed client-side in `src/lib/astro.ts` with astronomy-engine; Chiron is interpolated from an embedded JPL Horizons table (`src/lib/chiron-ephemeris.ts`, 1900–2100), Keplerian fallback outside it. House system is user-selectable (Placidus default, Equal fallback near poles).
 - AI calls go through the server route `src/routes/api/astrologer.ts` (streams plain-text deltas); prompts stay server-side, client sends chart context.
 - Astrologer threads each have a URL `/astrologer/$threadId`; thread state is derived from the route param.
-- AI defaults to local keyword-matched demo streaming; `VITE_AI_LIVE=true` only exposes a session-scoped opt-in, and the server rejects live requests without that flag, preventing accidental public-demo costs.
+- AI defaults to local keyword-matched demo streaming; live is a session-scoped opt-in, offered only when the server has `ADAPTION_API_KEY` and a database URL (`GET /api/astrologer`).
+- The owner replaced Lovable's AI gateway with astro-seer on Adaption for the Astrologer and Dreams, an exception to the gateway rule above. `@lovable.dev/ai-gateway` stays installed only because Lovable's generated type files import it.
+- Every live call must first reserve a reading through `src/lib/demo-limits.server.ts` (Postgres `ai_usage`, 3 a day per visitor, 50 a day overall). It fails closed: no stored count, no model call. Never store or log a raw IP.
 - The shared AI-mode provider spans Astrologer and Dreams; local relationship readings use only validated placement lines from calculated context, never invented placements.
 - Dream readings retrieve all whole-phrase symbol matches from an authored library, with named traditional sources, separate modern lenses and saved lens provenance; this enables cost-free comparisons without pretending to perform live research.
 - Live inference sits in `src/lib/astrologer.server.ts` behind one function, dynamically imported by the route, keeping model replacement server-only.
@@ -45,4 +47,4 @@ use the editor.
 - Rectified history stores immutable selected-time snapshots and both methods' factors in localStorage; deletion never changes the active natal chart, and older applied times have no reconstructible provenance.
 - Archetype names come only from `src/lib/archetypes.ts`: the canonical twelve, one per sign. Quiz results saved under older names are translated on read.
 - `/rectified` runs the search for the active chart, or for a labelled read-only example when no chart is saved. Fit labels grade the angular error only; never call a result a true or confirmed birth time.
-- The Astrologer demo allowance is shared across threads in localStorage and resets by local calendar day; it is a presentation limit, not secure live-AI cost control or founder-code validation.
+- The Astrologer demo allowance is shared across threads in localStorage and resets by local calendar day; it is a presentation limit for demo replies, separate from the server-side live caps, and not founder-code validation.

@@ -52,8 +52,8 @@ export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().to
 
 export type Profile = { name: string; avatar?: string };
 export type JournalEntry = { id: string; date: number; prompt: string; text: string; mood: string; phase: string };
-export type Dream = { id: string; date: number; title: string; text: string; symbols: string[]; analysis?: string; lens?: "compare" | "traditional" | "modern" };
-export type ChatMsg = { id: string; role: "user" | "assistant"; parts: { type: "text"; text: string }[] };
+export type Dream = { id: string; date: number; title: string; text: string; symbols: string[]; analysis?: string; lens?: "compare" | "traditional" | "modern"; source?: "live" | "demo"; notice?: string };
+export type ChatMsg = { id: string; role: "user" | "assistant"; parts: { type: "text"; text: string }[]; source?: "live" | "demo"; notice?: string };
 export type Thread = { id: string; title: string; updatedAt: number; messages: ChatMsg[] };
 
 export const useProfile = () => useLocal<Profile>("aa.profile", { name: "" });

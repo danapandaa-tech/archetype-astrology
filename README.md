@@ -30,9 +30,18 @@ Core Features & Architecture:
 
 ## How the numbers are made
 
-- **Chart math runs in the browser** with [astronomy-engine](https://github.com/cosinekitty/astronomy). Chiron is interpolated from an embedded NASA JPL Horizons table (1900–2100). Only the place name typed into the search is sent out, to Open-Meteo, to find coordinates.
+- **Chart math runs in the browser** with [astronomy-engine](https://github.com/cosinekitty/astronomy). Chiron is interpolated from an embedded NASA JPL Horizons table (1900–2100). The place name typed into the search is sent to Open-Meteo to find coordinates. A live reading also sends your question and chart summary to our model.
 - **Rectification gives candidate fits, not a confirmed birth time.** It tests each minute around a starting time with two simplified traditional methods (prenatal syzygy and prenatal epoch) and reports the angular error in degrees and arcminutes: Exact under 0.25°, Close under 1°, Moderate under 2.5°, Weak beyond that.
-- **Interpretations are symbolic.** Quantum language is metaphor, and the Astrologer runs from an authored local library unless live AI is switched on.
+- **Interpretations are symbolic.** Quantum language is metaphor, and the Astrologer runs from an authored local library unless you choose Live.
+
+## Live readings
+
+Live readings come from astro-seer, our fine-tuned model hosted on Adaption. They appear when `ADAPTION_API_KEY` and `DATABASE_URL` are set on the server (`ADAPTION_MODEL` picks the model).
+
+- **Limits:** 3 readings a day per visitor and 50 a day overall, resetting at midnight UTC, with at most 600 output tokens and 45 seconds each. The caps live in `src/lib/demo-limits.server.ts`.
+- **Counting:** each reading is counted in Postgres (`ai_usage`, created on first use) before the model is called, so a failed call still counts. If the count cannot be stored, the model is not called.
+- **Privacy:** the visitor's IP address is never stored, only a keyed hash that changes every day.
+- **Fallback:** a capped or failed request shows a reading from the authored library and says so.
 
 This project was built with [Lovable](https://lovable.dev).
 

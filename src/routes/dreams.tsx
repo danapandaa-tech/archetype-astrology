@@ -13,7 +13,7 @@ import type { DreamLens } from "@/lib/symbolic-readings";
 import { buildContext } from "@/lib/context";
 import { streamAstrologer } from "@/lib/stream-chat";
 import { uid, useActiveChart, useDreams, useHouseSystem, type Dream } from "@/lib/store";
-import { AIModeControl, AIDemoNote } from "@/components/AIModeControl";
+import { AIModeControl, AIDemoNote, LiveReadingLabel } from "@/components/AIModeControl";
 import { useAIMode } from "@/lib/ai-mode";
 
 export const Route = createFileRoute("/dreams")({
@@ -25,7 +25,7 @@ function Dreams() {
   const [dreams, setDreams] = useDreams();
   const { chart } = useActiveChart();
   const [system] = useHouseSystem();
-  const { live: liveAI } = useAIMode();
+  const { live: liveAI, setLive: setLiveAI } = useAIMode();
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -38,8 +38,9 @@ function Dreams() {
     let acc = "";
     try {
       const recent = dreams.filter((x) => x.id !== d.id).slice(0, 5).map((x) => `${new Date(x.date).toDateString()}: ${x.title} — symbols ${x.symbols.join(", ")}`).join("\n");
-      await streamAstrologer({ mode: "dream", dreamLens: lens, context: buildContext(chart, `Reading lens: ${lens}. ${recent ? `Recent dream patterns:\n${recent}` : ""}`, system), messages: [{ role: "user", content: `Dream "${d.title}":\n${d.text}` }] }, (t) => { acc += t; setLive(acc); }, undefined, liveAI);
-      setDreams((ds) => ds.map((x) => (x.id === d.id ? { ...x, analysis: acc, lens } : x)));
+      const result = await streamAstrologer({ mode: "dream", dreamLens: lens, context: buildContext(chart, `Reading lens: ${lens}. ${recent ? `Recent dream patterns:\n${recent}` : ""}`, system), messages: [{ role: "user", content: `Dream "${d.title}":\n${d.text}` }] }, (t) => { acc += t; setLive(acc); }, undefined, liveAI);
+      if (result.capped) setLiveAI(false);
+      setDreams((ds) => ds.map((x) => (x.id === d.id ? { ...x, analysis: acc, lens, source: result.source, notice: result.notice } : x)));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Analysis failed");
     } finally { setBusy(null); }
@@ -77,7 +78,7 @@ function Dreams() {
             {d.symbols.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{d.symbols.map((s) => <span key={s} className="rounded-full border border-amethyst/50 px-3 py-0.5 text-xs">{s}</span>)}</div>}
             <div className="mt-4 border-t border-border pt-4">
               {busy === d.id ? (live ? <MessageResponse>{live}</MessageResponse> : <Shimmer>Reading the symbols…</Shimmer>)
-                : d.analysis ? <><p className="mb-3 text-xs text-primary">{d.lens === "traditional" ? "Traditional" : d.lens === "modern" ? "Modern" : d.lens === "compare" ? "Traditional & modern" : "Earlier reading"}</p><MessageResponse>{d.analysis}</MessageResponse><Button className="mt-4" variant="outline" size="sm" onClick={() => analyze(d)} disabled={!!busy}>Read again · {lens === "compare" ? "compare" : lens}</Button></>
+                : d.analysis ? <><p className="mb-3 text-xs text-primary">{d.lens === "traditional" ? "Traditional" : d.lens === "modern" ? "Modern" : d.lens === "compare" ? "Traditional & modern" : "Earlier reading"}</p>{d.source === "live" && <div className="mb-3"><LiveReadingLabel /></div>}{d.notice && <p role="status" className="mb-3 text-xs text-muted-foreground">{d.notice}</p>}<MessageResponse>{d.analysis}</MessageResponse><Button className="mt-4" variant="outline" size="sm" onClick={() => analyze(d)} disabled={!!busy}>Read again · {lens === "compare" ? "compare" : lens}</Button></>
                 : <Button variant="outline" size="sm" onClick={() => analyze(d)} disabled={!!busy}>Interpret</Button>}
             </div>
           </article>

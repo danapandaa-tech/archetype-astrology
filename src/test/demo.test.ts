@@ -16,23 +16,23 @@ describe("zero-cost AI demos", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("keeps live disabled unless the discreet flag explicitly enables it", async () => {
-    vi.stubEnv("VITE_AI_LIVE", "false");
-    vi.useFakeTimers();
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
-    const pending = streamAstrologer({ mode: "dream", messages: [{ role: "user", content: "water" }] }, () => {}, undefined, true);
-    await vi.runAllTimersAsync();
-    await pending;
-    expect(fetchSpy).not.toHaveBeenCalled();
+  it("uses the endpoint after an explicit live opt-in and marks the text as live", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("A live reflection"));
+    const delta = vi.fn();
+    const result = await streamAstrologer({ mode: "astrologer", messages: [{ role: "user", content: "Chiron" }] }, delta, undefined, true);
+    expect(fetchSpy).toHaveBeenCalledWith("/api/astrologer", expect.objectContaining({ method: "POST" }));
+    expect(delta).toHaveBeenCalledWith("A live reflection", "live");
+    expect(result).toEqual({ source: "live" });
   });
 
-  it("uses the existing endpoint only after explicit live opt-in with the flag", async () => {
-    vi.stubEnv("VITE_AI_LIVE", "true");
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("A live reflection"));
+  it.each([[429, true], [503, false], [502, false], [403, false]])("falls back to the demo reading on HTTP %i and says why", async (status, capped) => {
+    vi.useFakeTimers();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("A calm reason.", { status, headers: { "content-type": "text/plain; charset=utf-8" } }));
     let output = "";
-    await streamAstrologer({ mode: "astrologer", messages: [{ role: "user", content: "Chiron" }] }, (text) => { output += text; }, undefined, true);
-    expect(fetchSpy).toHaveBeenCalledWith("/api/astrologer", expect.objectContaining({ method: "POST" }));
-    expect(output).toBe("A live reflection");
+    const pending = streamAstrologer({ mode: "astrologer", messages: [{ role: "user", content: "Chiron" }] }, (text, source) => { output += text; expect(source).toBe("demo"); }, undefined, true);
+    await vi.runAllTimersAsync();
+    expect(await pending).toEqual({ source: "demo", capped, notice: "A calm reason. This is a demo reading from our authored library." });
+    expect(output).toBe(selectDemo("astrologer", "Chiron").text);
   });
 
   it("stops demo streaming on cancellation", async () => {

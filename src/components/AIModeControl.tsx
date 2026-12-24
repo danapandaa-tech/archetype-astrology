@@ -1,25 +1,32 @@
-import { Settings2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { LIVE_AVAILABLE, useAIMode } from "@/lib/ai-mode";
+import { liveAvailable, useAIMode } from "@/lib/ai-mode";
 
 export function AIModeControl() {
   const { live, setLive } = useAIMode();
-  return <div className="flex items-center gap-2 text-xs text-muted-foreground">
-    <span className="rounded border border-border px-2 py-0.5">{live ? "Live" : "Demo"}</span>
-    {LIVE_AVAILABLE && <details className="relative">
-      <summary className="cursor-pointer list-none p-1" aria-label="AI settings" title="AI settings"><Settings2 className="h-3.5 w-3.5" /></summary>
-      <div className="absolute right-0 bottom-full z-20 mb-2 w-56 rounded-md border border-border bg-popover p-3 shadow">
-        <div className="flex gap-1" role="group" aria-label="AI mode">
-          <Button variant={live ? "ghost" : "secondary"} size="sm" onClick={() => setLive(false)} aria-pressed={!live}>Demo</Button>
-          <Button variant={live ? "secondary" : "ghost"} size="sm" onClick={() => setLive(true)} aria-pressed={live}>Live</Button>
-        </div>
-        <p className="mt-2">Live responses use workspace AI credits.</p>
-      </div>
-    </details>}
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    void liveAvailable().then((value) => { if (mounted) setAvailable(value); });
+    return () => { mounted = false; };
+  }, []);
+  if (!available) return <span className="rounded border border-border px-2 py-0.5 text-xs text-muted-foreground">Demo</span>;
+  return <div className="flex gap-1" role="group" aria-label="Reading mode">
+    <Button type="button" variant={live ? "ghost" : "secondary"} size="sm" onClick={() => setLive(false)} aria-pressed={!live}>Demo</Button>
+    <Button type="button" variant={live ? "secondary" : "ghost"} size="sm" onClick={() => setLive(true)} aria-pressed={live}>Live</Button>
   </div>;
 }
 
 export function AIDemoNote() {
   const { live } = useAIMode();
-  return live ? null : <p className="mt-3 text-center text-xs text-muted-foreground">Local readings · authored symbolic interpretations, no live AI charges.</p>;
+  return <p className="mt-3 text-center text-xs text-muted-foreground">
+    {live
+      ? "Live readings send your question and chart summary to our model. This demo shares 3 a day per visitor and 50 a day overall."
+      : "Local readings · authored symbolic interpretations, no live AI charges."}
+  </p>;
+}
+
+/** Marks a reading that came from the model rather than the authored library. */
+export function LiveReadingLabel() {
+  return <p className="text-xs text-primary">by our fine-tuned astro-seer model</p>;
 }

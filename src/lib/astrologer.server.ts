@@ -40,7 +40,7 @@ async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<Str
   }
 }
 
-/** Single model boundary: streams text from astro-seer, our fine-tuned model on Adaption. */
+/** Single model boundary: streams text from astro-seer, our 31B-model astrology engine on Adaption (fine-tune in training). */
 export async function* streamAstrologerModel(
   apiKey: string,
   instructions: string,

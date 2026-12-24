@@ -28,5 +28,5 @@ export function AIDemoNote() {
 
 /** Marks a reading that came from the model rather than the authored library. */
 export function LiveReadingLabel() {
-  return <p className="text-xs text-primary">by our fine-tuned astro-seer model</p>;
+  return <p className="text-xs text-primary">by our astro-seer engine</p>;
 }

@@ -36,7 +36,7 @@ Core Features & Architecture:
 
 ## Live readings
 
-Live readings come from astro-seer, our fine-tuned model hosted on Adaption. They appear when `ADAPTION_API_KEY` and `DATABASE_URL` are set on the server (`ADAPTION_MODEL` picks the model).
+Live readings come from astro-seer, our astrology engine built on a 31B open-weights model hosted on Adaption; a fine-tuned version is in active training on our own 20,000-row corpus. They appear when `ADAPTION_API_KEY` and `DATABASE_URL` are set on the server (`ADAPTION_MODEL` picks the model).
 
 - **Limits:** 3 readings a day per visitor and 50 a day overall, resetting at midnight UTC, with at most 600 output tokens and 45 seconds each. The caps live in `src/lib/demo-limits.server.ts`.
 - **Counting:** each reading is counted in Postgres (`ai_usage`, created on first use) before the model is called, so a failed call still counts. If the count cannot be stored, the model is not called.

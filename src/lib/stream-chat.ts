@@ -1,5 +1,6 @@
 import { dreamReading, selectDemo } from "./demo-responses";
 import type { DreamLens } from "./symbolic-readings";
+import type { HouseSystem } from "./astro";
 import { ownerHeaders } from "./owner-access";
 
 export type ChatMode = "astrologer" | "dream";
@@ -13,7 +14,7 @@ function pause(ms: number, signal?: AbortSignal) {
   });
 }
 
-export type ReadingBody = { mode: ChatMode; messages: { role: "user" | "assistant"; content: string }[]; context?: string; dreamLens?: DreamLens };
+export type ReadingBody = { mode: ChatMode; messages: { role: "user" | "assistant"; content: string }[]; context?: string; dreamLens?: DreamLens; houseSystem?: HouseSystem; savedBirth?: { date: string; timeUnknown: boolean } };
 /** Where the text came from. `notice` explains why a live request got a demo reading. */
 export type ReadingSource = "live" | "demo";
 export type ReadingResult = { source: ReadingSource; notice?: string; capped?: boolean };

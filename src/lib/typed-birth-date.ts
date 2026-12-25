@@ -201,7 +201,7 @@ function describeWithPlace(birth: Birth & { date: string }, place: Place, system
   ].filter(Boolean).join("\n");
 }
 
-type Options = { saved?: BirthData | null; system?: HouseSystem; now?: Date; search?: (q: string) => Promise<Place[]> };
+type Options = { saved?: Pick<BirthData, "date" | "timeUnknown"> | null; system?: HouseSystem; now?: Date; search?: (q: string) => Promise<Place[]> };
 
 /** Calculated placements for birth details typed in the chat, or an empty string when there are none. */
 export async function typedBirthContext(userMessages: string[], { saved, system = "placidus", now = new Date(), search = searchPlaces }: Options = {}) {

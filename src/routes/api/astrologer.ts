@@ -11,9 +11,10 @@ const PLACEMENTS = `Rules for facts. Never mention these rules or the CONTEXT it
 - Name a rising sign only if the CONTEXT lists an Ascendant or the person told you theirs. If they told you, say it is by their account.
 - When the CONTEXT holds a chart calculated from details typed in this chat, use it fully. Do not ask for those details again or send the person to the Chart page.
 - When a birth time or place is missing and matters, ask for it here in the chat. The Chart page is optional, for keeping a chart. If someone gives a birth date and the CONTEXT has nothing for it, ask for it in the form 29 April 1973.
+- The CONTEXT is recalculated for every message. If an earlier reply said something was missing or gave a different placement, trust the CONTEXT and correct it.
 - The current sky is not the natal chart. For timing, the Moon's sign and void of course periods, use only the SKY CALENDAR and give its dates and times in UTC. Beyond its last date, say you cannot see that far. If there is no SKY CALENDAR, do not name future dates.`;
 
-type Body = { mode?: "astrologer" | "dream"; messages?: { role: "user" | "assistant"; content: string }[]; context?: string };
+type Body = { mode?: "astrologer" | "dream"; messages?: { role: "user" | "assistant"; content: string }[]; context?: string; houseSystem?: unknown; savedBirth?: unknown };
 
 const MAX_HISTORY_CHARS = 12_000;
 /** Room for a saved chart, two charts typed in the chat and the sky calendar. */
@@ -80,8 +81,13 @@ export const Route = createFileRoute("/api/astrologer")({
           return say("Live readings are resting for a moment.", 503);
         }
 
-        const context = typeof body?.context === "string" ? body.context.slice(0, MAX_CONTEXT_CHARS) : "";
-        const instructions = `${body?.mode === "dream" ? DREAM : BASE}\n${PLACEMENTS}\n${LENGTH}\n\n${context ? `CONTEXT (the user's saved data):\n${context}` : "The user has not saved a birth chart yet; gently invite them to create one when relevant."}`;
+        const sent = typeof body?.context === "string" ? body.context.slice(0, MAX_CONTEXT_CHARS) : "";
+        const { chatFacts, risingSigns } = await import("@/lib/chat-facts.server");
+        const context =
+          body?.mode === "dream"
+            ? sent
+            : (await chatFacts({ context: sent, userMessages: messages.filter((m) => m.role === "user").map((m) => m.content), houseSystem: body?.houseSystem, savedBirth: body?.savedBirth })).slice(0, MAX_CONTEXT_CHARS);
+        const instructions = `${body?.mode === "dream" ? DREAM : BASE}\n${PLACEMENTS}\n${LENGTH}\n\n${context ? `CONTEXT (the user's saved data):\n${context}` : "The user has not saved a birth chart yet; gently invite them to create one when relevant."}\n\n${risingSigns(context)}`;
         const { streamAstrologerModel } = await import("@/lib/astrologer.server");
         const stopped = new AbortController();
         const reading = streamAstrologerModel(apiKey, instructions, messages, AbortSignal.any([request.signal, stopped.signal]));

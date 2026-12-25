@@ -77,6 +77,7 @@ describe("owner access", () => {
   });
 
   it("needs the exact code, and ignores a missing or short one", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
     const sent = (code: string) => new Headers({ "x-owner-code": code });
     expect(isOwner(sent("0123456789abcdef"), "0123456789abcdef")).toBe(true);
     expect(isOwner(sent("0123456789abcdeX"), "0123456789abcdef")).toBe(false);

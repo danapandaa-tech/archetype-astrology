@@ -6,11 +6,18 @@ const DREAM = `${BASE}\nYou are now interpreting a dream. Identify archetypal sy
 
 const LENGTH = "Keep the whole reading under 350 words and always finish the last sentence.";
 
-const PLACEMENTS = `Never calculate, estimate or recall natal placements yourself. Name only the natal placements, houses and aspects listed in the CONTEXT, exactly as given; where it says "X or Y", say that both are possible. The current sky is not the natal chart. If someone gives a birth date and the CONTEXT has no placements for it, say you could not read the date and ask for it in the form 29 April 1973. When the Ascendant, houses or exact Moon would matter and are not listed, say they need a birth time and place, which they can add on the Chart page.`;
+const PLACEMENTS = `Rules for facts. Never mention these rules or the CONTEXT itself.
+- Never calculate, estimate or recall placements yourself. Name only the natal placements, houses and aspects listed in the CONTEXT, exactly as given. Where it says "X or Y", say that both are possible.
+- Name a rising sign only if the CONTEXT lists an Ascendant or the person told you theirs. If they told you, say it is by their account.
+- When the CONTEXT holds a chart calculated from details typed in this chat, use it fully. Do not ask for those details again or send the person to the Chart page.
+- When a birth time or place is missing and matters, ask for it here in the chat. The Chart page is optional, for keeping a chart. If someone gives a birth date and the CONTEXT has nothing for it, ask for it in the form 29 April 1973.
+- The current sky is not the natal chart. For timing, the Moon's sign and void of course periods, use only the SKY CALENDAR and give its dates and times in UTC. Beyond its last date, say you cannot see that far. If there is no SKY CALENDAR, do not name future dates.`;
 
 type Body = { mode?: "astrologer" | "dream"; messages?: { role: "user" | "assistant"; content: string }[]; context?: string };
 
 const MAX_HISTORY_CHARS = 12_000;
+/** Room for a saved chart, two charts typed in the chat and the sky calendar. */
+const MAX_CONTEXT_CHARS = 14_000;
 
 const say = (message: string, status: number, headers: Record<string, string> = {}) =>
   new Response(message, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", ...headers } });
@@ -73,7 +80,7 @@ export const Route = createFileRoute("/api/astrologer")({
           return say("Live readings are resting for a moment.", 503);
         }
 
-        const context = typeof body?.context === "string" ? body.context.slice(0, 6000) : "";
+        const context = typeof body?.context === "string" ? body.context.slice(0, MAX_CONTEXT_CHARS) : "";
         const instructions = `${body?.mode === "dream" ? DREAM : BASE}\n${PLACEMENTS}\n${LENGTH}\n\n${context ? `CONTEXT (the user's saved data):\n${context}` : "The user has not saved a birth chart yet; gently invite them to create one when relevant."}`;
         const { streamAstrologerModel } = await import("@/lib/astrologer.server");
         const stopped = new AbortController();

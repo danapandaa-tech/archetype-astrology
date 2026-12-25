@@ -30,8 +30,9 @@ Core Features & Architecture:
 
 ## How the numbers are made
 
-- **Chart math runs in the browser** with [astronomy-engine](https://github.com/cosinekitty/astronomy). Chiron is interpolated from an embedded NASA JPL Horizons table (1900–2100). The place name typed into the search is sent to Open-Meteo to find coordinates. A live reading also sends your question and chart summary to our model.
-- **Unknown birth times stay unknown.** Tick "I don't know my birth time" and the Ascendant, houses and Moon aspects are left out. A birth date typed to the Astrologer is calculated by the same code, and the model is told to name only those placements.
+- **Chart math runs in the browser** with [astronomy-engine](https://github.com/cosinekitty/astronomy). Chiron is interpolated from an embedded NASA JPL Horizons table (1900–2100). A place name typed into the search, or given as a birth place in a live chat, is sent to Open-Meteo to find coordinates. A live reading also sends your question and chart summary to our model.
+- **Unknown birth times stay unknown.** Tick "I don't know my birth time" and the Ascendant, houses and Moon aspects are left out. Birth details typed to the Astrologer are calculated by the same code: a date alone gives the signs, and a time and place add the Ascendant, houses and exact Moon. The model is told to name only those placements.
+- **Timing answers use a calculated calendar.** Live readings get the Moon's signs and void of course periods, and the planets' sign changes, for the next 30 days.
 - **Rectification gives candidate fits, not a confirmed birth time.** It tests each minute around a starting time with two simplified traditional methods (prenatal syzygy and prenatal epoch) and reports the angular error in degrees and arcminutes: Exact under 0.25°, Close under 1°, Moderate under 2.5°, Weak beyond that.
 - **Interpretations are symbolic.** Quantum language is metaphor, and the Astrologer runs from an authored local library unless you choose Live.
 

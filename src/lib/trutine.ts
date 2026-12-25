@@ -32,7 +32,7 @@ function conceptionMoment(birth: Date, target: number, track: Sample[]): Date | 
   return new Date((lo + hi) / 2);
 }
 
-function shiftLocal(date: string, time: string, min: number) {
+export function shiftLocal(date: string, time: string, min: number) {
   const [y, m, d] = date.split("-").map(Number);
   const [hh, mm] = time.split(":").map(Number);
   const x = new Date(Date.UTC(y, m - 1, d, hh, mm + min));

@@ -170,12 +170,11 @@ function chironKepler(date: Date) {
   const v = Math.atan2(yv, xv), r = Math.hypot(xv, yv);
   const x = r * (Math.cos(O) * Math.cos(v + w) - Math.sin(O) * Math.sin(v + w) * Math.cos(i));
   const y = r * (Math.sin(O) * Math.cos(v + w) + Math.cos(O) * Math.sin(v + w) * Math.cos(i));
-  const earth = A.Ecliptic(A.HelioVector(A.Body.Earth, date)).vec;
+  const earth = A.RotateVector(A.Rotation_EQJ_ECL(), A.HelioVector(A.Body.Earth, date));
   return norm(deg(Math.atan2(y - earth.y, x - earth.x)) + precession(date));
 }
 
-function eclLon(key: PlanetKey, date: Date): number {
-  const p = precession(date);
+export function eclLon(key: PlanetKey, date: Date): number {
   if (key === "North Node") {
     const T = (date.getTime() / 86400000 + 2440587.5 - 2451545) / 36525;
     return norm(125.04452 - 1934.136261 * T);
@@ -184,7 +183,8 @@ function eclLon(key: PlanetKey, date: Date): number {
   if (key === "Sun") return norm(A.SunPosition(date).elon);
   if (key === "Moon") return norm(A.EclipticGeoMoon(date).lon);
   const vec = A.GeoVector(BODY[key]!, date, true);
-  return norm(A.Ecliptic(vec).elon + p);
+  // Ecliptic() already gives the ecliptic of date, so precession must not be added again.
+  return norm(A.Ecliptic(vec).elon);
 }
 
 export function planetPositions(date: Date): Position[] {

@@ -1,5 +1,6 @@
 import { dreamReading, selectDemo } from "./demo-responses";
 import type { DreamLens } from "./symbolic-readings";
+import { ownerHeaders } from "./owner-access";
 
 export type ChatMode = "astrologer" | "dream";
 
@@ -39,7 +40,7 @@ export async function streamAstrologer(
     await streamDemo(body, onDelta, signal);
     return { source: "demo" };
   }
-  const res = await fetch("/api/astrologer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
+  const res = await fetch("/api/astrologer", { method: "POST", headers: { "content-type": "application/json", ...ownerHeaders() }, body: JSON.stringify(body), signal });
   if (!res.ok || !res.body) {
     const fromUs = res.headers.get("content-type")?.startsWith("text/plain");
     const message = (fromUs && (await res.text().catch(() => ""))) || "The live model could not answer just now.";

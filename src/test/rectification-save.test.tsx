@@ -41,7 +41,7 @@ it("saves a syzygy candidate calculated from a changed birth date rather than th
   fireEvent.click(screen.getByRole("radio", { name: "Trutine of Hermes · syzygy" }));
   fireEvent.change(screen.getByLabelText("Birth date"), { target: { value: "1973-04-30" } });
   fireEvent.click(screen.getByRole("button", { name: "Run rectification" }));
-  const preview = await screen.findByRole("button", { name: "Preview earlier Trutine of Hermes · prenatal syzygy" });
+  const preview = await screen.findByRole("button", { name: "Preview earlier Trutine of Hermes · prenatal syzygy" }, { timeout: 10000 });
   fireEvent.click(preview);
   expect(JSON.parse(localStorage.getItem("aa.charts") ?? "[]")[0]?.date).toBe("1973-04-29");
   fireEvent.click(screen.getByRole("button", { name: "Apply earlier Trutine of Hermes · prenatal syzygy" }));

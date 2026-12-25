@@ -36,7 +36,7 @@ use the editor.
 - Astrologer threads each have a URL `/astrologer/$threadId`; thread state is derived from the route param.
 - AI defaults to local keyword-matched demo streaming; live is a session-scoped opt-in, offered only when the server has `ADAPTION_API_KEY` and a database URL (`GET /api/astrologer`).
 - The owner replaced Lovable's AI gateway with astro-seer on Adaption for the Astrologer and Dreams, an exception to the gateway rule above. `@lovable.dev/ai-gateway` stays installed only because Lovable's generated type files import it.
-- Every live call must first reserve a reading through `src/lib/demo-limits.server.ts` (Postgres `ai_usage`, 3 a day per visitor, 50 a day overall). It fails closed: no stored count, no model call. Never store or log a raw IP.
+- Every live call must first reserve a reading through `src/lib/demo-limits.server.ts` (Postgres `ai_usage`, 3 a day per visitor, 50 a day overall; a request with the right `OWNER_ACCESS_CODE` gets its own 30 a day instead). It fails closed: no stored count, no model call. Never store or log a raw IP.
 - The shared AI-mode provider spans Astrologer and Dreams; local relationship readings use only validated placement lines from calculated context, never invented placements.
 - Dream readings retrieve all whole-phrase symbol matches from an authored library, with named traditional sources, separate modern lenses and saved lens provenance; this enables cost-free comparisons without pretending to perform live research.
 - Live inference sits in `src/lib/astrologer.server.ts` behind one function, dynamically imported by the route, keeping model replacement server-only.

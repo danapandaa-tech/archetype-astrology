@@ -3,6 +3,8 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createLimiter,
   GLOBAL_DAILY_LIMIT,
+  isOwner,
+  OWNER_DAILY_LIMIT,
   secondsUntilReset,
   utcDay,
   visitorHash,
@@ -19,7 +21,8 @@ const DAY = "2026-12-24";
 const globalCount = async () =>
   (await query("SELECT count FROM ai_usage WHERE day = $1 AND visitor_hash = 'global'", [DAY]))[0]?.["count"];
 
-beforeEach(async () => { await db.exec("DROP TABLE IF EXISTS ai_usage"); });
+// Starting Postgres can take longer than the default 10 seconds on a busy machine.
+beforeEach(async () => { await db.exec("DROP TABLE IF EXISTS ai_usage"); }, 60_000);
 afterAll(() => db.close());
 
 describe("demo limiter", () => {
@@ -59,6 +62,27 @@ describe("demo limiter", () => {
     const limiter = createLimiter(flaky);
     await expect(limiter.reserve("a", DAY)).rejects.toThrow("down");
     expect(await limiter.reserve("a", DAY)).toEqual({ ok: true });
+  });
+});
+
+describe("owner access", () => {
+  it("allows thirty readings a day, separate from the visitors' budget", async () => {
+    const limiter = createLimiter(query);
+    const results = await Promise.all(Array.from({ length: OWNER_DAILY_LIMIT + 5 }, () => limiter.reserveOwner(DAY)));
+    expect(results.filter((r) => r.ok)).toHaveLength(OWNER_DAILY_LIMIT);
+    expect(await limiter.reserveOwner(DAY)).toEqual({ ok: false, reason: "owner" });
+    expect(await globalCount()).toBeUndefined();
+    expect(await limiter.reserve("a", DAY)).toEqual({ ok: true });
+    expect(await limiter.reserveOwner("2026-12-25")).toEqual({ ok: true });
+  });
+
+  it("needs the exact code, and ignores a missing or short one", () => {
+    const sent = (code: string) => new Headers({ "x-owner-code": code });
+    expect(isOwner(sent("0123456789abcdef"), "0123456789abcdef")).toBe(true);
+    expect(isOwner(sent("0123456789abcdeX"), "0123456789abcdef")).toBe(false);
+    expect(isOwner(new Headers(), "0123456789abcdef")).toBe(false);
+    expect(isOwner(sent("short"), "short")).toBe(false);
+    expect(isOwner(sent("anything"), "")).toBe(false);
   });
 });
 

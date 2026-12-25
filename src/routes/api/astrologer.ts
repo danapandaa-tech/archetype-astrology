@@ -35,11 +35,11 @@ function recentMessages(body: Body | null) {
 export const Route = createFileRoute("/api/astrologer")({
   server: {
     handlers: {
-      /** Tells the browser whether to offer live readings. */
-      GET: async () => {
-        const { databaseUrl } = await import("@/lib/demo-limits.server");
+      /** Tells the browser whether to offer live readings, and whether its owner code is right. */
+      GET: async ({ request }) => {
+        const { databaseUrl, isOwner } = await import("@/lib/demo-limits.server");
         return Response.json(
-          { live: Boolean(process.env["ADAPTION_API_KEY"] && databaseUrl()) },
+          { live: Boolean(process.env["ADAPTION_API_KEY"] && databaseUrl()), owner: isOwner(request.headers) },
           { headers: { "cache-control": "no-store" } },
         );
       },
@@ -57,9 +57,11 @@ export const Route = createFileRoute("/api/astrologer")({
           const reservation = await reserveReading(request.headers, apiKey);
           if (!reservation.ok) {
             return say(
-              reservation.reason === "visitor"
-                ? "You have had your 3 live readings for today. They return at midnight UTC."
-                : "Today's live readings have all been shared. They return at midnight UTC.",
+              {
+                visitor: "You have had your 3 live readings for today. They return at midnight UTC.",
+                global: "Today's live readings have all been shared. They return at midnight UTC.",
+                owner: "You have used today's 30 owner readings. They return at midnight UTC.",
+              }[reservation.reason],
               429,
               { "retry-after": String(secondsUntilReset()) },
             );

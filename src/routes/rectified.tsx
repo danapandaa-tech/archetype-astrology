@@ -77,7 +77,7 @@ function RectifiedPage() {
     <EngineNote className="-mt-4 mb-8" year={chart ? Number(chart.date.slice(0, 4)) : undefined} />
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       {chart
-        ? <p className="text-sm text-muted-foreground">Searching around <span className="text-foreground">{chart.name}</span> · {chart.date} at {chart.time}</p>
+        ? <p className="text-sm text-muted-foreground">Searching around <span className="text-foreground">{chart.name}</span> · {chart.date} {chart.timeUnknown ? "from noon, because the birth time is unknown" : `at ${chart.time}`}</p>
         : <p className="max-w-xl text-sm text-muted-foreground"><span className="mr-2 rounded-full border border-primary px-2.5 py-0.5 text-xs text-primary">Example</span>Invented birth data, picked to show every fit label. Cast your own chart to search around your birth time.</p>}
       <Button asChild variant={chart ? "outline" : "default"} className="h-11 md:h-9"><Link to="/chart">{chart ? "Open natal chart" : "Use my birth details"}</Link></Button>
     </div>

@@ -11,6 +11,7 @@ import { PromptInput, PromptInputFooter, PromptInputSubmit, PromptInputTextarea 
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Button } from "@/components/ui/button";
 import { buildContext } from "@/lib/context";
+import { typedBirthContext } from "@/lib/typed-birth-date";
 import { streamAstrologer } from "@/lib/stream-chat";
 import { uid, useActiveChart, useHouseSystem, useThreads, useDemoAllowance, type ChatMsg, type Thread } from "@/lib/store";
 import { consumeDemo, remainingDemo, readDemoAllowance } from "@/lib/demo-allowance";
@@ -111,7 +112,7 @@ export function ChatWindow({ thread }: { thread: Thread }) {
     let source: ChatMsg["source"];
     try {
       const result = await streamAstrologer(
-        { mode: "astrologer", context: buildContext(chart, undefined, system), messages: base.map((m) => ({ role: m.role, content: m.parts[0].text })) },
+        { mode: "astrologer", context: buildContext(chart, typedBirthContext(base.filter((m) => m.role === "user").map((m) => m.parts[0].text), chart?.date), system), messages: base.map((m) => ({ role: m.role, content: m.parts[0].text })) },
         (d, from) => { acc += d; source = from; setStatus("streaming"); setMessages([...base, { ...asst, parts: [{ type: "text", text: acc }], source }]); },
         ac.signal,
         live,

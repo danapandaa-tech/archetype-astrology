@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import mark from "@/assets/oracle-mark.png";
 import { TodayCard } from "@/components/TodayCard";
 import { useActiveChart, useProfile } from "@/lib/store";
-import { computeChart, fmtLon, SIGNS } from "@/lib/astro";
+import { computeChart, fmtLon, placementLabel, SIGNS } from "@/lib/astro";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -25,8 +25,9 @@ function Home() {
   const [profile] = useProfile();
   const c = useMemo(() => (chart ? computeChart(chart) : null), [chart]);
   const big3 = c && [
-    ["Sun", c.positions[0].lon], ["Moon", c.positions[1].lon], ["Rising", c.asc],
-  ] as const;
+    ...c.positions.slice(0, 2).map((p) => ({ k: p.key as string, sign: p.sign, label: placementLabel(p), unsure: (p.signs?.length ?? 1) > 1 })),
+    ...(c.timeUnknown ? [] : [{ k: "Rising", sign: Math.floor(c.asc / 30), label: fmtLon(c.asc), unsure: false }]),
+  ];
   return (
     <div className="space-y-12">
       <section className="grid items-center gap-10 md:grid-cols-[1.2fr_1fr]">
@@ -44,8 +45,8 @@ function Home() {
           </div>
           {big3 && (
             <div className="mt-8 flex flex-wrap gap-3">
-              {big3.map(([k, lon]) => (
-                <div key={k} className="glass rounded-xl px-4 py-2 text-sm"><span className="text-muted-foreground">{k}</span> <span className="font-display text-lg">{SIGNS[Math.floor(lon / 30)].glyph} {fmtLon(lon)}</span></div>
+              {big3.map(({ k, sign, label, unsure }) => (
+                <div key={k} className="glass rounded-xl px-4 py-2 text-sm"><span className="text-muted-foreground">{k}</span> <span className="font-display text-lg">{unsure ? "" : `${SIGNS[sign].glyph} `}{label}</span></div>
               ))}
             </div>
           )}

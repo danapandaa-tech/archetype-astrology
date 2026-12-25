@@ -34,6 +34,22 @@ it("runs epoch calculation, saves the chosen 06:11 time, redraws and reads it af
   expect(screen.getByText("ASC Ascendant").closest("tr")).toHaveTextContent(fmtLon(expected.asc));
 });
 
+it("leaves out the angles and houses when the birth time is unknown, until a time is applied", async () => {
+  localStorage.setItem("aa.charts", JSON.stringify([{ ...b, time: "12:00", timeUnknown: true }]));
+  render(<Page />);
+  await screen.findByText(/birth time unknown/);
+  expect(screen.queryByText("ASC Ascendant")).toBeNull();
+  expect(screen.queryByText("ASC")).toBeNull();
+  expect(screen.queryByRole("columnheader", { name: "House" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Birth-time rectification" }));
+  fireEvent.click(await screen.findByRole("radio", { name: "Prenatal epoch" }));
+  fireEvent.click(screen.getByRole("button", { name: "Run rectification" }));
+  const [apply] = await screen.findAllByRole("button", { name: /^Apply (earlier|later) / }, { timeout: 10000 });
+  fireEvent.click(apply!);
+  expect(JSON.parse(localStorage.getItem("aa.charts") ?? "[]")[0]).toMatchObject({ timeUnknown: false });
+  expect(screen.getByText("ASC Ascendant")).toBeInTheDocument();
+});
+
 it("saves a syzygy candidate calculated from a changed birth date rather than the original date", async () => {
   localStorage.setItem("aa.charts", JSON.stringify([b]));
   render(<Page />);

@@ -41,7 +41,6 @@ it("leaves out the angles and houses when the birth time is unknown, until a tim
   expect(screen.queryByText("ASC Ascendant")).toBeNull();
   expect(screen.queryByText("ASC")).toBeNull();
   expect(screen.queryByRole("columnheader", { name: "House" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Birth-time rectification" }));
   fireEvent.click(await screen.findByRole("radio", { name: "Prenatal epoch" }));
   fireEvent.click(screen.getByRole("button", { name: "Run rectification" }));
   const [apply] = await screen.findAllByRole("button", { name: /^Apply (earlier|later) / }, { timeout: 10000 });

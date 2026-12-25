@@ -38,10 +38,17 @@ const RESERVE_OWNER = `INSERT INTO ai_usage AS u (day, visitor_hash, count) VALU
   ON CONFLICT (day, visitor_hash) DO UPDATE SET count = u.count + 1 WHERE u.count < $3::int
   RETURNING u.count`;
 
+/** The owner's code may be saved under either name. */
+const ownerCode = () => (process.env["OWNER_ACCESS_CODE"] || process.env["OWNER_ACCESS_KEY"] || "").trim();
+
 /** True when the request carries the owner's code. A short code could be guessed, so it is ignored. */
-export function isOwner(headers: Headers, code = process.env["OWNER_ACCESS_CODE"]?.trim() ?? "") {
+export function isOwner(headers: Headers, code = ownerCode()) {
   const sent = headers.get("x-owner-code");
-  if (!sent || code.length < OWNER_CODE_MIN_LENGTH) return false;
+  if (!sent) return false;
+  if (code.length < OWNER_CODE_MIN_LENGTH) {
+    console.warn(code ? "The owner access code is under 16 characters, so it is ignored." : "No owner access code is set.");
+    return false;
+  }
   const digest = (value: string) => createHash("sha256").update(value).digest();
   // The browser percent-encodes the code, because headers cannot carry every character.
   return timingSafeEqual(digest(sent), digest(encodeURIComponent(code)));

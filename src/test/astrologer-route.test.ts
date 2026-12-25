@@ -41,9 +41,9 @@ it("offers live readings only with both the key and the database", async () => {
   expect(await live()).toBe(false);
 });
 
-it("recognises the owner's code without ever sending it back", async () => {
+it.each(["OWNER_ACCESS_CODE", "OWNER_ACCESS_KEY"])("recognises the owner's code from %s without ever sending it back", async (name) => {
   const code = "a long öwner code 123";
-  vi.stubEnv("OWNER_ACCESS_CODE", code);
+  vi.stubEnv(name, code);
   const ask = async (sent?: string) => {
     const headers: Record<string, string> = sent ? { "x-owner-code": encodeURIComponent(sent) } : {};
     return (await GET({ request: new Request("http://localhost", { headers }) })).text();

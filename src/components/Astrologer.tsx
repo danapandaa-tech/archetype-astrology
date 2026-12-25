@@ -3,6 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { ChatStatus } from "ai";
+import type { StickToBottomContext } from "use-stick-to-bottom";
 import mark from "@/assets/oracle-mark.png";
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
@@ -83,6 +84,8 @@ export function ChatWindow({ thread }: { thread: Thread }) {
   const [text, setText] = useState("");
   const abort = useRef<AbortController | null>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const scroller = useRef<StickToBottomContext>(null);
   useEffect(() => { taRef.current?.focus(); }, [status]);
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -99,6 +102,9 @@ export function ChatWindow({ thread }: { thread: Thread }) {
     const user: ChatMsg = { id: uid(), role: "user", parts: [{ type: "text", text: content.trim() }] };
     const base = [...messages, user];
     setMessages(base); setText(""); setStatus("submitted");
+    // Follow the new reply even if the visitor had scrolled up, and bring the chat on screen on phones.
+    void scroller.current?.scrollToBottom();
+    cardRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "nearest" });
     const ac = new AbortController(); abort.current = ac;
     const asst: ChatMsg = { id: uid(), role: "assistant", parts: [{ type: "text", text: "" }] };
     let acc = "";
@@ -124,8 +130,8 @@ export function ChatWindow({ thread }: { thread: Thread }) {
   };
 
   return (
-    <div className="glass flex h-[calc(100vh-10rem)] min-h-[520px] flex-col rounded-2xl">
-      <Conversation className="flex-1">
+    <div ref={cardRef} className="glass flex h-[calc(100vh-10rem)] min-h-[520px] scroll-mb-4 scroll-mt-20 flex-col rounded-2xl">
+      <Conversation className="flex-1" contextRef={scroller}>
         <ConversationContent>
           {messages.length === 0 && (
             <>

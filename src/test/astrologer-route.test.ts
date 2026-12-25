@@ -41,6 +41,18 @@ it("offers live readings only with both the key and the database", async () => {
   expect(await live()).toBe(false);
 });
 
+it("recognises the owner's code without ever sending it back", async () => {
+  const code = "a long öwner code 123";
+  vi.stubEnv("OWNER_ACCESS_CODE", code);
+  const ask = async (sent?: string) => {
+    const headers: Record<string, string> = sent ? { "x-owner-code": encodeURIComponent(sent) } : {};
+    return (await GET({ request: new Request("http://localhost", { headers }) })).text();
+  };
+  expect(JSON.parse(await ask(code))).toEqual({ live: true, owner: true });
+  expect(JSON.parse(await ask("a wrong owner code 123"))).toEqual({ live: true, owner: false });
+  expect(JSON.parse(await ask())).toEqual({ live: true, owner: false });
+});
+
 it("refuses without a key, and does not count unusable requests", async () => {
   expect((await post({ messages: [] })).status).toBe(400);
   expect((await post(null)).status).toBe(400);
@@ -50,7 +62,7 @@ it("refuses without a key, and does not count unusable requests", async () => {
   expect(model).not.toHaveBeenCalled();
 });
 
-it.each(["visitor", "global"])("answers 429 at the %s cap without calling the model", async (reason) => {
+it.each(["visitor", "global", "owner"])("answers 429 at the %s cap without calling the model", async (reason) => {
   reserveReading.mockResolvedValue({ ok: false, reason });
   const res = await post(ask);
   expect(res.status).toBe(429);

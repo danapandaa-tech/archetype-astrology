@@ -1,14 +1,18 @@
-import { createHmac } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 
 export const VISITOR_DAILY_LIMIT = 3;
 export const GLOBAL_DAILY_LIMIT = 50;
+/** The owner has a separate allowance, so testing never uses up the visitors' readings. */
+export const OWNER_DAILY_LIMIT = 30;
+const OWNER_CODE_MIN_LENGTH = 16;
 const DB_TIMEOUT_MS = 5_000;
 /** Visitor keys are 64 hex characters, so this name can never collide with one. */
 const GLOBAL_KEY = "global";
+const OWNER_KEY = "owner";
 
 export type Query = (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>;
-export type Reservation = { ok: true } | { ok: false; reason: "visitor" | "global" };
+export type Reservation = { ok: true } | { ok: false; reason: "visitor" | "global" | "owner" };
 
 const CREATE_TABLE = `CREATE TABLE IF NOT EXISTS ai_usage (
   day date NOT NULL,
@@ -29,6 +33,19 @@ const RESERVE = `WITH visitor AS (
   RETURNING u.count
 )
 SELECT EXISTS (SELECT 1 FROM visitor) AS visitor_ok, EXISTS (SELECT 1 FROM total) AS global_ok`;
+
+const RESERVE_OWNER = `INSERT INTO ai_usage AS u (day, visitor_hash, count) VALUES ($1::date, $2, 1)
+  ON CONFLICT (day, visitor_hash) DO UPDATE SET count = u.count + 1 WHERE u.count < $3::int
+  RETURNING u.count`;
+
+/** True when the request carries the owner's code. A short code could be guessed, so it is ignored. */
+export function isOwner(headers: Headers, code = process.env["OWNER_ACCESS_CODE"]?.trim() ?? "") {
+  const sent = headers.get("x-owner-code");
+  if (!sent || code.length < OWNER_CODE_MIN_LENGTH) return false;
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  // The browser percent-encodes the code, because headers cannot carry every character.
+  return timingSafeEqual(digest(sent), digest(encodeURIComponent(code)));
+}
 
 export const utcDay = (now = new Date()) => now.toISOString().slice(0, 10);
 
@@ -91,6 +108,12 @@ export function createLimiter(query: Query) {
       if (row["global_ok"] !== true) return { ok: false, reason: "global" };
       return { ok: true };
     },
+    /** Counts one owner reading. Throws if the count cannot be stored. */
+    async reserveOwner(day: string): Promise<Reservation> {
+      await ensureTable();
+      const rows = await query(RESERVE_OWNER, [day, OWNER_KEY, OWNER_DAILY_LIMIT]);
+      return rows.length ? { ok: true } : { ok: false, reason: "owner" };
+    },
   };
 }
 
@@ -112,5 +135,6 @@ export async function reserveReading(headers: Headers, secret: string) {
     );
   }
   const day = utcDay();
+  if (isOwner(headers)) return limiter.reserveOwner(day);
   return limiter.reserve(visitorHash(visitorIp(headers), day, secret), day);
 }

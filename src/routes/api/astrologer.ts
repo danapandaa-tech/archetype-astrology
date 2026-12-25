@@ -6,6 +6,8 @@ const DREAM = `${BASE}\nYou are now interpreting a dream. Identify archetypal sy
 
 const LENGTH = "Keep the whole reading under 350 words and always finish the last sentence.";
 
+const PLACEMENTS = `Never calculate, estimate or recall natal placements yourself. Name only the natal placements, houses and aspects listed in the CONTEXT, exactly as given; where it says "X or Y", say that both are possible. The current sky is not the natal chart. If someone gives a birth date and the CONTEXT has no placements for it, say you could not read the date and ask for it in the form 29 April 1973. When the Ascendant, houses or exact Moon would matter and are not listed, say they need a birth time and place, which they can add on the Chart page.`;
+
 type Body = { mode?: "astrologer" | "dream"; messages?: { role: "user" | "assistant"; content: string }[]; context?: string };
 
 const MAX_HISTORY_CHARS = 12_000;
@@ -72,7 +74,7 @@ export const Route = createFileRoute("/api/astrologer")({
         }
 
         const context = typeof body?.context === "string" ? body.context.slice(0, 6000) : "";
-        const instructions = `${body?.mode === "dream" ? DREAM : BASE}\n${LENGTH}\n\n${context ? `CONTEXT (the user's saved data):\n${context}` : "The user has not saved a birth chart yet; gently invite them to create one when relevant."}`;
+        const instructions = `${body?.mode === "dream" ? DREAM : BASE}\n${PLACEMENTS}\n${LENGTH}\n\n${context ? `CONTEXT (the user's saved data):\n${context}` : "The user has not saved a birth chart yet; gently invite them to create one when relevant."}`;
         const { streamAstrologerModel } = await import("@/lib/astrologer.server");
         const stopped = new AbortController();
         const reading = streamAstrologerModel(apiKey, instructions, messages, AbortSignal.any([request.signal, stopped.signal]));

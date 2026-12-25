@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { X } from "lucide-react";
-import { PLANETS, SIGNS, norm, fmtLon, type Chart } from "@/lib/astro";
+import { PLANETS, SIGNS, norm, placementLabel, type Chart } from "@/lib/astro";
 import { placementReading, ASPECT_MEANING } from "@/lib/interpret";
 
 const ASPECT_STROKE: Record<string, string> = {
@@ -9,6 +9,7 @@ const ASPECT_STROKE: Record<string, string> = {
 
 export function ChartWheel({ chart }: { chart: Chart }) {
   const size = 480, c = size / 2;
+  // Without a birth time asc is 0, so 0° Aries sits at the left instead.
   // ASC sits at the left (180° in screen space), zodiac runs counter-clockwise
   const pt = (lon: number, r: number) => {
     const a = ((180 + (lon - chart.asc)) * Math.PI) / 180;
@@ -28,7 +29,7 @@ export function ChartWheel({ chart }: { chart: Chart }) {
   let panel: { title: string; body: string } | null = null;
   if (sel?.kind === "planet") {
     const p = chart.positions.find((x) => x.key === sel.key);
-    if (p) panel = { title: `${PLANETS.find((x) => x.key === p.key)?.glyph ?? ""} ${p.key} · ${fmtLon(p.lon)}${p.house ? ` · house ${p.house}` : ""}`, body: placementReading(p.key, p.sign, p.house) };
+    if (p) panel = { title: `${PLANETS.find((x) => x.key === p.key)?.glyph ?? ""} ${p.key} · ${placementLabel(p)}${p.house ? ` · house ${p.house}` : ""}`, body: (p.signs ?? [p.sign]).map((sign) => placementReading(p.key, sign, p.house)).join(" Or: ") };
   } else if (sel?.kind === "aspect") {
     const a = shownAspects[sel.i];
     if (a) panel = { title: `${a.a} ${a.type} ${a.b} · orb ${a.orb.toFixed(1)}°`, body: `${a.a} and ${a.b} ${ASPECT_MEANING[a.type]}` };
@@ -83,8 +84,8 @@ export function ChartWheel({ chart }: { chart: Chart }) {
         );
       })}
       {/* The Ascendant always sits at the far left, so its label is turned to fit inside the edge. */}
-      <text transform={`translate(8 ${c}) rotate(-90)`} textAnchor="middle" dominantBaseline="central" fontSize="11" fill="var(--gold)">ASC</text>
-      {(() => { const p = pt(chart.mc, 236); return <text x={p.x} y={p.y - 4} textAnchor="middle" fontSize="11" fill="var(--gold)">MC</text>; })()}
+      {!chart.timeUnknown && <text transform={`translate(8 ${c}) rotate(-90)`} textAnchor="middle" dominantBaseline="central" fontSize="11" fill="var(--gold)">ASC</text>}
+      {!chart.timeUnknown && (() => { const p = pt(chart.mc, 236); return <text x={p.x} y={p.y - 4} textAnchor="middle" fontSize="11" fill="var(--gold)">MC</text>; })()}
     </svg>
     <p className="mt-2 text-center text-xs text-muted-foreground">Tap a planet or aspect line to explore its meaning.</p>
     {panel && (

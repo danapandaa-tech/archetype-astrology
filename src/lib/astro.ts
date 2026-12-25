@@ -44,7 +44,8 @@ export const ASPECTS = [
   { name: "Opposition", angle: 180, orb: 8, glyph: "☍", nature: "polarity" },
 ] as const;
 
-export type Position = { key: PlanetKey; lon: number; sign: number; deg: number; house?: number; retro: boolean };
+export type Position = { key: PlanetKey; lon: number; sign: number; deg: number; house?: number; retro: boolean; signs?: number[] };
+/** `signs` is set only when the birth time is unknown: every sign the planet held that day. */
 export type Aspect = { a: PlanetKey | "Ascendant" | "Midheaven"; b: PlanetKey | "Ascendant" | "Midheaven"; type: (typeof ASPECTS)[number]["name"]; orb: number };
 
 export type BirthData = {
@@ -57,6 +58,7 @@ export type BirthData = {
   lon: number;
   tz: string;
   createdAt: number;
+  timeUnknown?: boolean; // `time` is then only a noon placeholder
 };
 
 export type Chart = {
@@ -68,6 +70,7 @@ export type Chart = {
   houseSystem: HouseSystem;
   houseFallback?: boolean; // Placidus impossible at this latitude; equal used
   aspects: Aspect[];
+  timeUnknown?: boolean; // no Ascendant, Midheaven or houses: asc and mc are 0 and houses is empty
 };
 
 export const norm = (x: number) => ((x % 360) + 360) % 360;
@@ -83,6 +86,20 @@ export function fmtLon(lon: number) {
   const whole = Math.floor(d);
   const min = Math.floor((d - whole) * 60);
   return `${whole}°${String(min).padStart(2, "0")}′ ${SIGNS[sign].name}`;
+}
+
+/** A position in words, claiming no more than an unknown birth time allows. */
+export function placementLabel(p: Pick<Position, "key" | "lon" | "signs">) {
+  if (!p.signs) return fmtLon(p.lon);
+  const names = p.signs.map((sign) => SIGNS[sign].name).join(" or ");
+  if (p.key === "Moon" || p.signs.length > 1) return names;
+  return `about ${Math.floor(signOf(p.lon).deg)}° ${names}`;
+}
+
+/** Every sign each planet holds across the given moments. */
+export function signsAcross(moments: Date[]) {
+  const all = moments.map((moment) => planetPositions(moment));
+  return new Map(PLANETS.map(({ key }, i) => [key, [...new Set(all.map((positions) => positions[i].sign))]]));
 }
 
 const zoneFormats = new Map<string, Intl.DateTimeFormat>();
@@ -248,7 +265,21 @@ export function findAspect(a: number, b: number) {
   return null;
 }
 
-export function computeChart(b: Pick<BirthData, "date" | "time" | "lat" | "lon" | "tz">, system: HouseSystem = "placidus"): Chart {
+/** Positions at local noon, without the angles, houses and Moon aspects that need a birth time. */
+function chartWithoutTime(b: Pick<BirthData, "date" | "tz">, system: HouseSystem): Chart {
+  const utc = zonedToUtc(b.date, "12:00", b.tz);
+  const signs = signsAcross([zonedToUtc(b.date, "00:00", b.tz), utc, zonedToUtc(b.date, "23:59", b.tz)]);
+  const positions = planetPositions(utc).map((p) => ({ ...p, signs: signs.get(p.key)! }));
+  const pts = positions.filter((p) => p.key !== "North Node" && p.key !== "Moon");
+  const aspects = pts.flatMap((p, i) => pts.slice(i + 1).flatMap((q): Aspect[] => {
+    const f = findAspect(p.lon, q.lon);
+    return f ? [{ a: p.key, b: q.key, type: f.type, orb: f.orb }] : [];
+  })).sort((x, y) => x.orb - y.orb);
+  return { utc: utc.toISOString(), positions, asc: 0, mc: 0, houses: [], aspects, houseSystem: system, timeUnknown: true };
+}
+
+export function computeChart(b: Pick<BirthData, "date" | "time" | "lat" | "lon" | "tz" | "timeUnknown">, system: HouseSystem = "placidus"): Chart {
+  if (b.timeUnknown) return chartWithoutTime(b, system);
   const utc = zonedToUtc(b.date, b.time, b.tz);
   const positions = planetPositions(utc);
   const { asc, mc, ramc, eps } = angles(utc, b.lat, b.lon);
@@ -272,7 +303,8 @@ export function computeChart(b: Pick<BirthData, "date" | "time" | "lat" | "lon" 
 export function transitAspects(natal: Chart, now = new Date()) {
   const transits = planetPositions(now);
   const out: { transit: Position; natal: PlanetKey | "Ascendant"; type: Aspect["type"]; orb: number }[] = [];
-  const natalPts = [...natal.positions.map((p) => ({ k: p.key as PlanetKey | "Ascendant", lon: p.lon })), { k: "Ascendant" as const, lon: natal.asc }];
+  const natalPts = [...natal.positions.map((p) => ({ k: p.key as PlanetKey | "Ascendant", lon: p.lon })), { k: "Ascendant" as const, lon: natal.asc }]
+    .filter((p) => !natal.timeUnknown || (p.k !== "Ascendant" && p.k !== "Moon"));
   for (const t of transits) {
     if (t.key === "Moon" || t.key === "North Node") continue;
     for (const n of natalPts) {
@@ -305,8 +337,9 @@ export function lunarPhase(date = new Date()) {
 }
 
 export function chartSummary(b: BirthData, c: Chart) {
-  const lines = c.positions.map((p) => `${p.key}: ${fmtLon(p.lon)}${p.house ? `, house ${p.house}` : ""}${p.retro && p.key !== "North Node" ? " (Rx)" : ""}`);
-  lines.push(`Ascendant: ${fmtLon(c.asc)}`, `Midheaven: ${fmtLon(c.mc)}`);
+  const lines = c.positions.map((p) => `${p.key}: ${placementLabel(p)}${p.house ? `, house ${p.house}` : ""}${p.retro && p.key !== "North Node" ? " (Rx)" : ""}`);
+  if (!c.timeUnknown) lines.push(`Ascendant: ${fmtLon(c.asc)}`, `Midheaven: ${fmtLon(c.mc)}`);
   const asp = c.aspects.slice(0, 18).map((a) => `${a.a} ${a.type} ${a.b} (orb ${a.orb.toFixed(1)}°)`);
+  if (c.timeUnknown) return `Natal chart of ${b.name} — born ${b.date} in ${b.place} (${b.tz}), birth time unknown.\nPositions are for noon, so degrees are approximate. The Ascendant, Midheaven, houses and Moon aspects are not known without a birth time.\n${lines.join("\n")}\nKey aspects:\n${asp.join("\n")}`;
   return `Natal chart of ${b.name} — born ${b.date} ${b.time} in ${b.place} (${b.tz}). ${c.houseSystem === "placidus" ? "Placidus" : "Equal"} houses.\n${lines.join("\n")}\nKey aspects:\n${asp.join("\n")}`;
 }

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { PageTitle, NeedChart } from "@/components/SiteHeader";
-import { computeChart, fmtLon, ASPECTS, transitAspects } from "@/lib/astro";
+import { computeChart, placementLabel, ASPECTS, transitAspects } from "@/lib/astro";
 import { CHIRON_SIGN, CHIRON_HOUSE, CHIRON_PRACTICES, ASPECT_MEANING, ordinal } from "@/lib/interpret";
 import { useActiveChart, useHouseSystem } from "@/lib/store";
 
@@ -27,9 +27,9 @@ function Chiron() {
         <>
           <div className="glass rounded-2xl p-8">
             <p className="text-xs uppercase tracking-widest text-primary">Your Chiron</p>
-            <p className="mt-1 font-display text-4xl">{fmtLon(ch.lon)} · {ordinal(ch.house!)} house {ch.retro && "℞"}</p>
-            <p className="mt-4 leading-relaxed">{CHIRON_SIGN[ch.sign]}</p>
-            <p className="mt-3 leading-relaxed text-muted-foreground">{CHIRON_HOUSE[ch.house!]}</p>
+            <p className="mt-1 font-display text-4xl">{placementLabel(ch)}{ch.house ? ` · ${ordinal(ch.house)} house` : ""} {ch.retro && "℞"}</p>
+            {(ch.signs ?? [ch.sign]).map((sign) => <p key={sign} className="mt-4 leading-relaxed">{CHIRON_SIGN[sign]}</p>)}
+            <p className="mt-3 leading-relaxed text-muted-foreground">{ch.house ? CHIRON_HOUSE[ch.house] : "Chiron's house needs a birth time, so it is left out here."}</p>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             {[{ t: "Childhood wounding", d: "Recall the earliest moment you felt this wound. Who was present? What did you decide about yourself? That decision, not the event, is the knot to loosen." },

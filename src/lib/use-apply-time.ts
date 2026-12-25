@@ -13,7 +13,7 @@ export function useApplyTime() {
   return (b: BirthData, moment: Moment, label = "Rectified time", origin?: RectificationOrigin) => {
     try {
       const record = rectifiedSnapshot(
-        { ...b, date: moment.date, time: moment.time },
+        { ...b, date: moment.date, time: moment.time, timeUnknown: false },
         label,
         origin ?? { date: b.date, time: b.time, windowMin: 120 },
         system,
@@ -22,7 +22,7 @@ export function useApplyTime() {
       setRectified((records) => [record, ...records]);
       setCharts((cs) =>
         cs.map((chart) =>
-          chart.id === b.id ? { ...chart, date: moment.date, time: moment.time } : chart,
+          chart.id === b.id ? { ...chart, date: moment.date, time: moment.time, timeUnknown: false } : chart,
         ),
       );
       toast.success(`Birth time saved: ${moment.date} at ${moment.time}.`);

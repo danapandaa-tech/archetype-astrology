@@ -33,6 +33,7 @@ use the editor.
 - All user data (charts, journal, dreams, quiz results, chat threads, profile) lives in browser localStorage via `src/lib/store.ts` `useLocal` hooks — the user chose browser-only storage, no accounts.
 - Astronomy is computed client-side in `src/lib/astro.ts` with astronomy-engine; Chiron is interpolated from an embedded JPL Horizons table (`src/lib/chiron-ephemeris.ts`, 1900–2100), Keplerian fallback outside it. House system is user-selectable (Placidus default, Equal fallback near poles).
 - AI calls go through the server route `src/routes/api/astrologer.ts` (streams plain-text deltas); prompts stay server-side, client sends chart context.
+- Placements always come from `src/lib/astro.ts`, never the model. `src/lib/typed-birth-date.ts` finds birth dates typed in the chat and adds what the date alone establishes to the context. With `timeUnknown`, charts have no Ascendant, Midheaven, houses or Moon aspects; show positions with `placementLabel`.
 - Astrologer threads each have a URL `/astrologer/$threadId`; thread state is derived from the route param.
 - AI defaults to local keyword-matched demo streaming; live is a session-scoped opt-in, offered only when the server has `ADAPTION_API_KEY` and a database URL (`GET /api/astrologer`).
 - The owner replaced Lovable's AI gateway with astro-seer on Adaption for the Astrologer and Dreams, an exception to the gateway rule above. `@lovable.dev/ai-gateway` stays installed only because Lovable's generated type files import it.

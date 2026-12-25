@@ -47,7 +47,7 @@ export function relationshipReading(message: string, context = "") {
     boundaries: "Approval-seeking can disguise an unmet need as generosity. Venus describes what you value; Mars the capacity to say yes or no. Try naming a preference before adjusting it to another person's response.",
     projection: "Relationship shadow work begins with a specific charge: the quality that fascinates or irritates you in another. Projection is a possibility to explore, not a reason to dismiss real behavior. Venus speaks to attraction, the Moon to emotional security, Mars to assertion and Chiron to sensitive points.",
   };
-  const placements = context.split("\n").filter((line) => /^(Venus|Moon|Mars|Chiron): \d+°\d+′ (Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)/.test(line));
+  const placements = context.split("\n").filter((line) => /^(Venus|Moon|Mars|Chiron): (?:\d+°\d+′ |about \d+° )?(Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)(?! or )/.test(line));
   const signThemes: Record<string, string> = { Aries: "directness and room to initiate", Taurus: "consistency and embodied reassurance", Gemini: "curiosity and spoken exchange", Cancer: "emotional safety and belonging", Leo: "warmth and visible appreciation", Virgo: "practical care without perfectionism", Libra: "reciprocity without suppressing disagreement", Scorpio: "trust without control", Sagittarius: "honesty and space to explore", Capricorn: "reliability without over-responsibility", Aquarius: "independence with emotional presence", Pisces: "compassion with clear boundaries" };
   const natal = placements.map((line) => {
     const sign = Object.keys(signThemes).find((name) => line.includes(name));

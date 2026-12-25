@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { PageTitle } from "@/components/SiteHeader";
 import { MessageResponse } from "@/components/ai-elements/message";
+import { tidyMarkdown } from "@/lib/tidy-markdown";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,8 +78,8 @@ function Dreams() {
             <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{d.text}</p>
             {d.symbols.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{d.symbols.map((s) => <span key={s} className="rounded-full border border-amethyst/50 px-3 py-0.5 text-xs">{s}</span>)}</div>}
             <div className="mt-4 border-t border-border pt-4">
-              {busy === d.id ? (live ? <MessageResponse>{live}</MessageResponse> : <Shimmer>Reading the symbols…</Shimmer>)
-                : d.analysis ? <><p className="mb-3 text-xs text-primary">{d.lens === "traditional" ? "Traditional" : d.lens === "modern" ? "Modern" : d.lens === "compare" ? "Traditional & modern" : "Earlier reading"}</p>{d.source === "live" && <div className="mb-3"><LiveReadingLabel /></div>}{d.notice && <p role="status" className="mb-3 text-xs text-muted-foreground">{d.notice}</p>}<MessageResponse>{d.analysis}</MessageResponse><Button className="mt-4" variant="outline" size="sm" onClick={() => analyze(d)} disabled={!!busy}>Read again · {lens === "compare" ? "compare" : lens}</Button></>
+              {busy === d.id ? (live ? <MessageResponse>{tidyMarkdown(live)}</MessageResponse> : <Shimmer>Reading the symbols…</Shimmer>)
+                : d.analysis ? <><p className="mb-3 text-xs text-primary">{d.lens === "traditional" ? "Traditional" : d.lens === "modern" ? "Modern" : d.lens === "compare" ? "Traditional & modern" : "Earlier reading"}</p>{d.source === "live" && <div className="mb-3"><LiveReadingLabel /></div>}{d.notice && <p role="status" className="mb-3 text-xs text-muted-foreground">{d.notice}</p>}<MessageResponse>{tidyMarkdown(d.analysis)}</MessageResponse><Button className="mt-4" variant="outline" size="sm" onClick={() => analyze(d)} disabled={!!busy}>Read again · {lens === "compare" ? "compare" : lens}</Button></>
                 : <Button variant="outline" size="sm" onClick={() => analyze(d)} disabled={!!busy}>Interpret</Button>}
             </div>
           </article>

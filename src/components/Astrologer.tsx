@@ -11,6 +11,7 @@ import { PromptInput, PromptInputFooter, PromptInputSubmit, PromptInputTextarea 
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Button } from "@/components/ui/button";
 import { buildContext } from "@/lib/context";
+import { tidyMarkdown } from "@/lib/tidy-markdown";
 import { typedBirthContext } from "@/lib/typed-birth-date";
 import { streamAstrologer } from "@/lib/stream-chat";
 import { uid, useActiveChart, useHouseSystem, useThreads, useDemoAllowance, type ChatMsg, type Thread } from "@/lib/store";
@@ -149,7 +150,7 @@ export function ChatWindow({ thread }: { thread: Thread }) {
                 {m.role === "assistant" ? <>
                   {m.source === "live" && <LiveReadingLabel />}
                   {m.notice && <p role="status" className="text-xs text-muted-foreground">{m.notice}</p>}
-                  <MessageResponse>{m.parts.map((p) => p.text).join("")}</MessageResponse>
+                  <MessageResponse>{tidyMarkdown(m.parts.map((p) => p.text).join(""))}</MessageResponse>
                 </> : m.parts.map((p, i) => <p key={i} className="whitespace-pre-wrap">{p.text}</p>)}
               </MessageContent>
             </Message>

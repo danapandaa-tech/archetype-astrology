@@ -29,7 +29,7 @@ export function AIDemoNote() {
   const available = useLiveAvailable();
   return <div className="mt-3 text-center text-xs text-muted-foreground">
     <p>{live
-      ? `Live readings send your question and chart summary to our model. ${owner ? "You have 30 a day with owner access." : "This demo shares 3 a day per visitor and 50 a day overall."}`
+      ? `Live readings send your question and chart summary to our model, and a birth place you type to Open-Meteo to find it. ${owner ? "You have 30 a day with owner access." : "This demo shares 3 a day per visitor and 50 a day overall."}`
       : "Local readings · authored symbolic interpretations, no live AI charges."}</p>
     {available && <OwnerAccess />}
   </div>;

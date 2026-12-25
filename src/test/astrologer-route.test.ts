@@ -88,7 +88,7 @@ it("streams the model's text, with the output cap, a timeout and the chart conte
   const sent = JSON.parse(init.body as string);
   expect(sent).toMatchObject({ model: "stack:test", stream: true, max_output_tokens: 600, store: false, agentic_memory: false, tool_choice: "none" });
   expect(sent.instructions).toContain("Sun in Capricorn");
-  expect(sent.instructions).toContain("Never calculate, estimate or recall natal placements yourself");
+  expect(sent.instructions).toContain("Never calculate, estimate or recall placements yourself");
   expect(sent.input).toEqual([{ role: "user", content: "What now?" }]);
 });
 

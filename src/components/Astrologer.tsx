@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { buildContext } from "@/lib/context";
 import { tidyMarkdown } from "@/lib/tidy-markdown";
 import { typedBirthContext } from "@/lib/typed-birth-date";
+import { skyCalendar } from "@/lib/sky-calendar";
 import { streamAstrologer } from "@/lib/stream-chat";
 import { uid, useActiveChart, useHouseSystem, useThreads, useDemoAllowance, type ChatMsg, type Thread } from "@/lib/store";
 import { consumeDemo, remainingDemo, readDemoAllowance } from "@/lib/demo-allowance";
@@ -112,8 +113,12 @@ export function ChatWindow({ thread }: { thread: Thread }) {
     let acc = "";
     let source: ChatMsg["source"];
     try {
+      // Demo readings come from the authored library, so nothing is looked up for them.
+      const typed = live ? await typedBirthContext(base.filter((m) => m.role === "user").map((m) => m.parts[0].text), { saved: chart, system }) : "";
+      const extra = live ? [skyCalendar(), typed].filter(Boolean).join("\n\n") : undefined;
+      if (ac.signal.aborted) throw new DOMException("Stopped", "AbortError");
       const result = await streamAstrologer(
-        { mode: "astrologer", context: buildContext(chart, typedBirthContext(base.filter((m) => m.role === "user").map((m) => m.parts[0].text), chart?.date), system), messages: base.map((m) => ({ role: m.role, content: m.parts[0].text })) },
+        { mode: "astrologer", context: buildContext(chart, extra, system), messages: base.map((m) => ({ role: m.role, content: m.parts[0].text })) },
         (d, from) => { acc += d; source = from; setStatus("streaming"); setMessages([...base, { ...asst, parts: [{ type: "text", text: acc }], source }]); },
         ac.signal,
         live,

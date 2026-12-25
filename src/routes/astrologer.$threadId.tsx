@@ -12,7 +12,7 @@ function ThreadPage() {
   const [threads, , ready] = useThreads();
   const thread = threads.find((t) => t.id === threadId);
   return (
-    <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
       <ThreadList activeId={threadId} />
       {!ready ? <div className="glass h-[60vh] rounded-2xl" /> : thread ? <ChatWindow key={thread.id} thread={thread} /> : (
         <div className="glass rounded-2xl p-8 text-center">

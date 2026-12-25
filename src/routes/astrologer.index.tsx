@@ -13,7 +13,7 @@ function AstrologerHome() {
   return (
     <div>
       <PageTitle eyebrow="Built-in oracle" title="The Quantum Astrologer" />
-      <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <ThreadList />
         <div className="glass flex flex-col items-center justify-center rounded-2xl p-8">
           <AstrologerIdentity />

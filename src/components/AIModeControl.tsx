@@ -15,12 +15,24 @@ function useLiveAvailable() {
 }
 
 export function AIModeControl() {
-  const { live, setLive } = useAIMode();
+  const { live, setLive, owner } = useAIMode();
+  const [status, setStatus] = useState<{ signedIn: boolean; loginEnabled: boolean }>();
+  useEffect(() => {
+    void fetch("/api/astrologer", { cache: "no-store" }).then(r => r.json()).then(setStatus).catch(() => {});
+  }, []);
   const available = useLiveAvailable();
   if (!available) return <span className="rounded border border-border px-2 py-0.5 text-xs text-muted-foreground">Demo</span>;
-  return <div className="flex gap-1" role="group" aria-label="Reading mode">
+  if (!owner && !status?.signedIn) {
+    return status?.loginEnabled
+      ? <a className="text-sm underline" href={"/api/astrologer?login&from=" + (window.location.pathname === "/dreams" ? "dreams" : "astrologer")}>Sign in with Google for 3 live readings a day</a>
+      : <span className="text-xs">Demo · Live sign-in unavailable</span>;
+  }
+  return <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Reading mode">
     <Button type="button" variant={live ? "ghost" : "secondary"} size="sm" onClick={() => setLive(false)} aria-pressed={!live}>Demo</Button>
     <Button type="button" variant={live ? "secondary" : "ghost"} size="sm" onClick={() => setLive(true)} aria-pressed={live}>Live</Button>
+    {status?.signedIn && <form action="/api/astrologer?logout" method="post">
+      <button className="px-2 text-xs underline" type="submit">Sign out</button>
+    </form>}
   </div>;
 }
 
@@ -29,8 +41,9 @@ export function AIDemoNote() {
   const available = useLiveAvailable();
   return <div className="mt-3 text-center text-xs text-muted-foreground">
     <p>{live
-      ? `Live readings send your question and chart summary to our model. A birth place you type is looked up with Open-Meteo. ${owner ? "You have 30 a day with owner access." : "This demo shares 3 a day per visitor and 50 a day overall."}`
+      ? `Live readings send your question and chart summary to our model. A birth place you type is looked up with Open-Meteo. ${owner ? "You have 30 a day with owner access." : "Chat and dreams share 3 daily readings per account and network, 50 overall. Resets at midnight UTC."}`
       : "Local readings · authored symbolic interpretations, no live AI charges."}</p>
+    {available && <p>Sign-in covers live readings only. Saved charts, dreams and conversations stay in this browser after sign-out.</p>}
     {available && <OwnerAccess />}
   </div>;
 }

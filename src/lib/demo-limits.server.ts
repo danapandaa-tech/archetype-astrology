@@ -27,12 +27,16 @@ const RESERVE = `WITH visitor AS (
   INSERT INTO ai_usage AS u (day, visitor_hash, count) VALUES ($1::date, $2, 1)
   ON CONFLICT (day, visitor_hash) DO UPDATE SET count = u.count + 1 WHERE u.count < $3::int
   RETURNING u.count
+), network AS (
+  INSERT INTO ai_usage AS u (day, visitor_hash, count) SELECT $1::date, $6, 1 FROM visitor
+  ON CONFLICT (day, visitor_hash) DO UPDATE SET count = u.count + 1 WHERE u.count < $3::int
+  RETURNING u.count
 ), total AS (
-  INSERT INTO ai_usage AS u (day, visitor_hash, count) SELECT $1::date, $4, 1 FROM visitor
+  INSERT INTO ai_usage AS u (day, visitor_hash, count) SELECT $1::date, $4, 1 FROM network
   ON CONFLICT (day, visitor_hash) DO UPDATE SET count = u.count + 1 WHERE u.count < $5::int
   RETURNING u.count
 )
-SELECT EXISTS (SELECT 1 FROM visitor) AS visitor_ok, EXISTS (SELECT 1 FROM total) AS global_ok`;
+SELECT EXISTS (SELECT 1 FROM network) AS visitor_ok, EXISTS (SELECT 1 FROM total) AS global_ok`;
 
 const RESERVE_OWNER = `INSERT INTO ai_usage AS u (day, visitor_hash, count) VALUES ($1::date, $2, 1)
   ON CONFLICT (day, visitor_hash) DO UPDATE SET count = u.count + 1 WHERE u.count < $3::int
@@ -102,7 +106,7 @@ export function createLimiter(query: Query) {
   };
   return {
     /** Counts one reading before the model is called. Throws if the count cannot be stored. */
-    async reserve(hash: string, day: string): Promise<Reservation> {
+    async reserve(hash: string, day: string, network = "network-" + hash): Promise<Reservation> {
       await ensureTable();
       const [row] = await query(RESERVE, [
         day,
@@ -110,6 +114,7 @@ export function createLimiter(query: Query) {
         VISITOR_DAILY_LIMIT,
         GLOBAL_KEY,
         GLOBAL_DAILY_LIMIT,
+        network,
       ]);
       if (row?.["visitor_ok"] !== true) return { ok: false, reason: "visitor" };
       if (row["global_ok"] !== true) return { ok: false, reason: "global" };
@@ -130,7 +135,7 @@ export const databaseUrl = () =>
 let limiter: ReturnType<typeof createLimiter> | undefined;
 
 /** Reserves one live reading for the visitor behind this request. */
-export async function reserveReading(headers: Headers, secret: string) {
+export async function reserveReading(headers: Headers, secret: string, member: string | null) {
   if (!limiter) {
     const url = databaseUrl();
     if (!url) throw new Error("DATABASE_URL is not set, so live readings cannot be counted.");
@@ -143,5 +148,8 @@ export async function reserveReading(headers: Headers, secret: string) {
   }
   const day = utcDay();
   if (isOwner(headers)) return limiter.reserveOwner(day);
-  return limiter.reserve(visitorHash(visitorIp(headers), day, secret), day);
+  if (!member) throw new Error("Sign in before requesting a reading");
+  const key = createHmac("sha256", secret).update(day + "|account|" + member).digest("hex");
+  const ip = visitorIp(headers);
+  return limiter.reserve(key, day, ip ? visitorHash(ip, day, secret) : "network-" + key);
 }

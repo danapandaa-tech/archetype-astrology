@@ -48,12 +48,20 @@ export const Route = createFileRoute("/api/astrologer")({
       /** Tells the browser whether to offer live readings, and whether its owner code is right. */
       GET: async ({ request }) => {
         const { databaseUrl, isOwner } = await import("@/lib/demo-limits.server");
+        const { auth, account, config } = await import("@/lib/account.server");
+        const query = new URL(request.url).searchParams;
+        if (["login", "code", "error", "state"].some(key => query.has(key))) return auth(request);
+        const signedIn = Boolean(await account(request).catch(() => null));
         return Response.json(
-          { live: Boolean(process.env["ADAPTION_API_KEY"] && databaseUrl()), owner: isOwner(request.headers) },
+          { signedIn, loginEnabled: Boolean(config()), live: Boolean(process.env["ADAPTION_API_KEY"] && databaseUrl()), owner: isOwner(request.headers) },
           { headers: { "cache-control": "no-store" } },
         );
       },
       POST: async ({ request }) => {
+        const { auth, account } = await import("@/lib/account.server");
+        if (new URL(request.url).searchParams.has("logout")) return auth(request);
+        if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json")
+          return say("Expected JSON", 415);
         const apiKey = process.env["ADAPTION_API_KEY"];
         if (!apiKey) return say("Live readings are not switched on here.", 403);
         let body: Body | null;
@@ -62,13 +70,15 @@ export const Route = createFileRoute("/api/astrologer")({
         if (!messages.length) return say("No message", 400);
 
         // Count first, call second. If the count cannot be stored, the model is not called.
-        const { reserveReading, secondsUntilReset } = await import("@/lib/demo-limits.server");
+        const { reserveReading, secondsUntilReset, isOwner } = await import("@/lib/demo-limits.server");
         try {
-          const reservation = await reserveReading(request.headers, apiKey);
+          const member = isOwner(request.headers) ? null : await account(request);
+          if (!member && !isOwner(request.headers)) return say("Sign in to use live readings.", 401);
+          const reservation = await reserveReading(request.headers, apiKey, member);
           if (!reservation.ok) {
             return say(
               {
-                visitor: "You have had your 3 live readings for today. They return at midnight UTC.",
+                visitor: "This account or network has reached today's three live readings. They return at midnight UTC.",
                 global: "Today's live readings have all been shared. They return at midnight UTC.",
                 owner: "You have used today's 30 owner readings. They return at midnight UTC.",
               }[reservation.reason],

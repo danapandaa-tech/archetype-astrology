@@ -17,12 +17,54 @@ describe("zero-cost AI demos", () => {
   });
 
   it("uses the endpoint after an explicit live opt-in and marks the text as live", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("A live reflection"));
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("A live reflection\n"));
     const delta = vi.fn();
     const result = await streamAstrologer({ mode: "astrologer", messages: [{ role: "user", content: "Chiron" }] }, delta, undefined, true);
     expect(fetchSpy).toHaveBeenCalledWith("/api/astrologer", expect.objectContaining({ method: "POST" }));
-    expect(delta).toHaveBeenCalledWith("A live reflection", "live");
+    expect(delta).toHaveBeenCalledWith("A live reflection\n", "live");
     expect(result).toEqual({ source: "live" });
+  });
+
+  it("strips live citation markers split across chunks", async () => {
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode("First【1"));
+        controller.enqueue(encoder.encode("】 and second【1,2"));
+        controller.enqueue(encoder.encode("】.\n"));
+        controller.close();
+      },
+    });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(body));
+    const deltas: string[] = [];
+    const result = await streamAstrologer({ mode: "astrologer", messages: [{ role: "user", content: "Chiron" }] }, (text) => { deltas.push(text); }, undefined, true);
+    expect(deltas.join("")).toBe("First and second.\n");
+    expect(deltas.every((text) => !text.includes("【"))).toBe(true);
+    expect(result).toEqual({ source: "live" });
+  });
+
+  it("marks a short live stream that ends without a newline as truncated", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("Half a"));
+    let output = "";
+    const result = await streamAstrologer({ mode: "astrologer", messages: [{ role: "user", content: "Chiron" }] }, (text) => { output += text; }, undefined, true);
+    expect(output).toBe("Half a\n\n*This reading was cut short. Please try again later.*");
+    expect(result).toEqual({ source: "live", truncated: true });
+  });
+
+  it("marks a live stream as truncated when reading fails", async () => {
+    let reads = 0;
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (reads++ === 0) controller.enqueue(encoder.encode("Half a"));
+        else controller.error(new Error("gone"));
+      },
+    });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(body));
+    let output = "";
+    const result = await streamAstrologer({ mode: "astrologer", messages: [{ role: "user", content: "Chiron" }] }, (text) => { output += text; }, undefined, true);
+    expect(output).toBe("Half a\n\n*This reading was cut short. Please try again later.*");
+    expect(result).toEqual({ source: "live", truncated: true });
   });
 
   it.each([[429, true], [503, false], [502, false], [403, false]])("falls back to the demo reading on HTTP %i and says why", async (status, capped) => {

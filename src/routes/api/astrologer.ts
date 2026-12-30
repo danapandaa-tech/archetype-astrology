@@ -60,6 +60,8 @@ export const Route = createFileRoute("/api/astrologer")({
       POST: async ({ request }) => {
         const { auth, account } = await import("@/lib/account.server");
         if (new URL(request.url).searchParams.has("logout")) return auth(request);
+        const origin = request.headers.get("origin");
+        if (origin && origin !== new URL(request.url).origin) return say("Use Archetype to request a reading.", 403);
         if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json")
           return say("Expected JSON", 415);
         const apiKey = process.env["ADAPTION_API_KEY"];
@@ -72,8 +74,9 @@ export const Route = createFileRoute("/api/astrologer")({
         // Count first, call second. If the count cannot be stored, the model is not called.
         const { reserveReading, secondsUntilReset, isOwner } = await import("@/lib/demo-limits.server");
         try {
-          const member = isOwner(request.headers) ? null : await account(request);
-          if (!member && !isOwner(request.headers)) return say("Sign in to use live readings.", 401);
+          const owner = isOwner(request.headers);
+          const member = owner ? null : await account(request);
+          if (!member && !owner) return say("Sign in to use live readings.", 401);
           const reservation = await reserveReading(request.headers, apiKey, member);
           if (!reservation.ok) {
             return say(
@@ -86,8 +89,8 @@ export const Route = createFileRoute("/api/astrologer")({
               { "retry-after": String(secondsUntilReset()) },
             );
           }
-        } catch (error) {
-          console.error("Demo limiter unavailable", error);
+        } catch {
+          console.error("Reading quota unavailable");
           return say("Live readings are resting for a moment.", 503);
         }
 
@@ -106,8 +109,8 @@ export const Route = createFileRoute("/api/astrologer")({
         try {
           first = await reading.next();
           if (first.done) throw new Error("astro-seer sent no text");
-        } catch (error) {
-          console.error(error);
+        } catch {
+          console.error("Reading interrupted");
           return say("The live model could not answer just now.", 502);
         }
         const encoder = new TextEncoder();
@@ -119,16 +122,16 @@ export const Route = createFileRoute("/api/astrologer")({
               opening = undefined;
               if (text) controller.enqueue(encoder.encode(text));
               else controller.close();
-            } catch (error) {
+            } catch {
               if (stopped.signal.aborted) return;
-              console.error(error);
+              console.error("Reading interrupted");
               controller.enqueue(encoder.encode("\n\n*This reading was cut short. Please try again later.*"));
               controller.close();
             }
           },
           cancel() { stopped.abort(); },
         });
-        return new Response(out, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-cache" } });
+        return new Response(out, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
       },
     },
   },

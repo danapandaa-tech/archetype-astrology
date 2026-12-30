@@ -31,6 +31,7 @@ describe("demo limiter", () => {
     for (let i = 0; i < 3; i++) expect((await limiter.reserve("alice", DAY, "shared")).ok).toBe(true);
     expect((await limiter.reserve("alice", DAY, "mobile")).ok).toBe(false);
     expect((await limiter.reserve("bob", DAY, "shared")).ok).toBe(false);
+    expect((await query("SELECT count FROM ai_usage WHERE visitor_hash = 'bob'"))).toEqual([]);
     expect(await globalCount()).toBe(3);
   });
   it("creates its table and allows three readings a day, then refuses the visitor", async () => {
@@ -50,6 +51,7 @@ describe("demo limiter", () => {
     const limiter = createLimiter(query);
     for (let i = 0; i < GLOBAL_DAILY_LIMIT; i++) expect(await limiter.reserve(`v${i}`, DAY)).toEqual({ ok: true });
     expect(await limiter.reserve("late", DAY)).toEqual({ ok: false, reason: "global" });
+    expect(await query("SELECT count FROM ai_usage WHERE visitor_hash = 'late'")).toEqual([]);
     expect(await globalCount()).toBe(GLOBAL_DAILY_LIMIT);
   });
 

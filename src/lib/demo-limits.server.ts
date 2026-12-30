@@ -21,22 +21,29 @@ const CREATE_TABLE = `CREATE TABLE IF NOT EXISTS ai_usage (
   PRIMARY KEY (day, visitor_hash)
 )`;
 
-// One statement, so both caps hold under concurrent requests: each upsert locks its row and
-// re-checks the cap before adding. The global row is only touched once the visitor row passed.
-const RESERVE = `WITH visitor AS (
-  INSERT INTO ai_usage AS u (day, visitor_hash, count) VALUES ($1::date, $2, 1)
-  ON CONFLICT (day, visitor_hash) DO UPDATE SET count = u.count + 1 WHERE u.count < $3::int
-  RETURNING u.count
-), network AS (
-  INSERT INTO ai_usage AS u (day, visitor_hash, count) SELECT $1::date, $6, 1 FROM visitor
-  ON CONFLICT (day, visitor_hash) DO UPDATE SET count = u.count + 1 WHERE u.count < $3::int
-  RETURNING u.count
-), total AS (
-  INSERT INTO ai_usage AS u (day, visitor_hash, count) SELECT $1::date, $4, 1 FROM network
-  ON CONFLICT (day, visitor_hash) DO UPDATE SET count = u.count + 1 WHERE u.count < $5::int
-  RETURNING u.count
-)
-SELECT EXISTS (SELECT 1 FROM network) AS visitor_ok, EXISTS (SELECT 1 FROM total) AS global_ok`;
+// PL/pgSQL rolls back the entire inner block on a cap exception. Every request
+// locks counters in account, network, pool order. Unexpected errors fail closed.
+const INSTALL_RESERVATION = `CREATE OR REPLACE FUNCTION aa_reserve_v1(
+  usage_day date, account_key text, personal_limit int, pool_key text, pool_limit int, network_key text
+) RETURNS text LANGUAGE plpgsql SECURITY INVOKER AS $fn$
+DECLARE
+  bucket text;
+BEGIN
+  FOREACH bucket IN ARRAY ARRAY[account_key, network_key, pool_key] LOOP
+    INSERT INTO ai_usage AS u (day, visitor_hash, count) VALUES (usage_day, bucket, 1)
+    ON CONFLICT (day, visitor_hash) DO UPDATE SET count = u.count + 1
+      WHERE u.count < CASE WHEN bucket = pool_key THEN pool_limit ELSE personal_limit END;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION USING ERRCODE = 'AA001';
+    END IF;
+  END LOOP;
+  RETURN 'ok';
+EXCEPTION WHEN SQLSTATE 'AA001' THEN
+  RETURN CASE WHEN bucket = pool_key THEN 'global' ELSE 'visitor' END;
+END;
+$fn$`;
+
+const RESERVE = `SELECT aa_reserve_v1($1::date,$2::text,$3::int,$4::text,$5::int,$6::text) AS result`;
 
 const RESERVE_OWNER = `INSERT INTO ai_usage AS u (day, visitor_hash, count) VALUES ($1::date, $2, 1)
   ON CONFLICT (day, visitor_hash) DO UPDATE SET count = u.count + 1 WHERE u.count < $3::int
@@ -104,10 +111,24 @@ export function createLimiter(query: Query) {
       });
     return ready;
   };
+  let installed: Promise<void> | undefined;
+  async function installIfMissing() {
+    const [row] = await query("SELECT to_regprocedure('aa_reserve_v1(date,text,integer,text,integer,text)') IS NOT NULL AS present");
+    if (!row?.["present"]) {
+      try { await query(INSTALL_RESERVATION); }
+      catch (error) {
+        // A simultaneous cold start may have finished installing the same version.
+        const [retry] = await query("SELECT to_regprocedure('aa_reserve_v1(date,text,integer,text,integer,text)') IS NOT NULL AS present");
+        if (!retry?.["present"]) throw error;
+      }
+    }
+  }
   return {
     /** Counts one reading before the model is called. Throws if the count cannot be stored. */
     async reserve(hash: string, day: string, network = "network-" + hash): Promise<Reservation> {
       await ensureTable();
+      installed ??= installIfMissing().catch(error => { installed = undefined; throw error; });
+      await installed;
       const [row] = await query(RESERVE, [
         day,
         hash,
@@ -116,8 +137,9 @@ export function createLimiter(query: Query) {
         GLOBAL_DAILY_LIMIT,
         network,
       ]);
-      if (row?.["visitor_ok"] !== true) return { ok: false, reason: "visitor" };
-      if (row["global_ok"] !== true) return { ok: false, reason: "global" };
+      const result = row?.["result"];
+      if (result === "global" || result === "visitor") return { ok: false, reason: result };
+      if (result !== "ok") throw new Error("Could not verify quota reservation");
       return { ok: true };
     },
     /** Counts one owner reading. Throws if the count cannot be stored. */

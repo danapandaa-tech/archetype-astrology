@@ -17,5 +17,28 @@ to Live. Use chat and dreams three times in total. Check the fourth call is
 capped and sign-out blocks live access. Three daily reservations apply to
 each account and each detected network. Shared networks share that cap.
 The public pool is 50 per UTC day. The separate owner allowance is 30.
-Reservations happen before inference. Failed calls and attempts blocked
-by a later cap can consume an earlier reservation.
+The database needs PL/pgSQL and permission to install aa_reserve_v1 once in
+the application schema. The function runs with the caller's permissions.
+Verify the schema belongs to Archetype and is not writable by untrusted roles.
+Refusals roll back all three counters. A request admitted before a provider
+failure still counts as an attempt. There is no payment or subscription flow.
+
+## Local verification before launch
+
+Use a separate worktree for PR #12 and merge current main locally to include
+the streaming fixes from PR #13. Do not overwrite a checkout or push the merge.
+Use the frozen Bun lockfile, run the tests, TypeScript and a Vercel preset build.
+Only use an isolated test database and a registered HTTPS callback for OAuth.
+Never copy production secrets into committed files or point a local test at
+production storage. With no test settings, report the live checks as blocked.
+
+- Signed out, verify the chart and demo work and both live routes return 401
+  without spending a reading. Check the mobile homepage and unknown birth time.
+- Sign in from Dreams. Verify the return page and that Demo stays selected.
+  Opt in to Live. Across both tools, verify three attempts and a fourth 429
+  with Retry-After. Confirm the notice distinguishes any demo fallback.
+- Verify signing out in another tab disables Live on focus. Check that an
+  expired session is refused. Sign-out leaves device-local content in place.
+- Confirm the served stack, typed streaming output and chart facts before
+  release. Report any unexpected model, provider failure or missing settings.
+  Do not change models, create credentials, merge or deploy.

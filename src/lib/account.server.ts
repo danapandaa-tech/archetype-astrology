@@ -20,13 +20,13 @@ export function config() {
   const secret = process.env["GOOGLE_CLIENT_SECRET"];
   const origin = process.env["AUTH_ORIGIN"];
   if (!id || !secret || !origin || !databaseUrl()) return null;
-  if (!origin.startsWith("https://") || new URL(origin).origin !== origin) return null;
+  if (!URL.canParse(origin) || !origin.startsWith("https://") || new URL(origin).origin !== origin) return null;
   return { id, secret, origin };
 }
 
 export async function account(req: Request) {
   const token = read(req, session);
-  if (!config() || !/^[\w-]{43}$/.test(token)) return null;
+  if (config()?.origin !== new URL(req.url).origin || !/^[\w-]{43}$/.test(token)) return null;
   const sql = neon(databaseUrl());
   const rows = await sql`SELECT member FROM aa_sessions WHERE token_hash = ${digest(token)} AND expires > now()`;
   return typeof rows[0]?.["member"] === "string" ? rows[0]["member"] as string : null;

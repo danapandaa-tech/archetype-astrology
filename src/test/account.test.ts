@@ -48,3 +48,12 @@ it("exchanges a code for a session and returns to Dreams", async () => {
   expect(JSON.stringify(sql.mock.calls)).not.toContain(token);
   expect((await auth(new Request(url + "?logout", { method: "POST", headers: { origin, cookie: req.headers.get("cookie")! } }))).headers.get("set-cookie")).toContain("Max-Age=0");
 });
+
+it("rejects malformed configuration and sessions on another host", async () => {
+  setup();
+  const cookie = "__Host-aa-session=" + "a".repeat(43);
+  expect(await account(new Request("https://example.org", { headers: { cookie } }))).toBeNull();
+  vi.stubEnv("AUTH_ORIGIN", "https://");
+  expect(await account(new Request(url, { headers: { cookie } }))).toBeNull();
+  expect(sql).not.toHaveBeenCalled();
+});

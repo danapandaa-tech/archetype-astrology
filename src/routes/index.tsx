@@ -13,8 +13,8 @@ export const Route = createFileRoute("/")({
 
 const MODULES = [
   { to: "/chart", t: "Natal Chart", d: "Sun, Moon, Rising, houses and aspects, computed in your browser with astronomy-engine." },
-  { to: "/transits", t: "Quantum Transits", d: "Today's sky as a probability horizon of potentials awaiting your awareness." },
-  { to: "/chiron", t: "Chiron Sanctuary", d: "Your sacred wound, its childhood roots, and the gift it becomes." },
+  { to: "/transits", t: "Quantum Transits", d: "See which planets are moving across your natal chart today." },
+  { to: "/chiron", t: "Chiron Sanctuary", d: "Reflect on a sensitive part of your story through Chiron’s symbolism." },
   { to: "/dreams", t: "Dream Interpreter", d: "Log dreams and decode Shadow, Anima/Animus and Self symbols." },
   { to: "/archetypes", t: "Archetype Discovery", d: "Map your dominant archetypes and shadow tendencies." },
   { to: "/journal", t: "Quantum Journal", d: "Daily reflections woven with the lunar cycle." },
@@ -37,12 +37,15 @@ function Home() {
             {profile.name ? <>Welcome home, <span className="gold-breath font-semibold italic">{profile.name}</span>.</> : <>Your chart is a <span className="gold-breath font-semibold italic">field of potential</span>.</>}
           </h1>
           <p className="mt-5 max-w-xl text-lg text-muted-foreground">
-            Every placement is a superposition of possibilities. Awareness is the observer that collapses unconscious pattern into conscious choice.
+            Explore your birth chart, follow the Moon and look for patterns in your dreams. Bring a question you keep coming back to, or simply see where your Sun and Moon fall.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild className="h-auto rounded-full px-6 py-3"><Link to="/chart">{chart ? "Open my chart" : "Cast my natal chart"}</Link></Button>
+            <Button asChild className="h-auto rounded-full px-6 py-3"><Link to="/chart">{chart ? "Open my chart" : "Explore my free chart"}</Link></Button>
             <Button asChild variant="outline" className="h-auto rounded-full px-6 py-3"><Link to="/astrologer">Ask the Astrologer</Link></Button>
           </div>
+          <p className="mt-4 text-sm text-muted-foreground">
+            No sign-in needed for your chart or the demo. Unsure of your birth time? You can start without it.
+          </p>
           {big3 && (
             <div className="mt-8 flex flex-wrap gap-3">
               {big3.map(({ k, sign, label, unsure }) => (
@@ -54,6 +57,20 @@ function Home() {
         <img src={mark} alt="Golden crescent cradling an amethyst eye above the Chiron glyph" width={816} height={816} className="mx-auto w-72 drop-shadow-[0_0_60px_var(--amethyst)] md:w-96" />
       </section>
       <TodayCard />
+      <section aria-labelledby="reading-options" className="glass rounded-2xl p-6 sm:p-8">
+        <h2 id="reading-options" className="font-display text-3xl">What can I explore for free?</h2>
+        <div className="mt-5 grid gap-6 md:grid-cols-2">
+          <div>
+            <h3 className="font-display text-xl text-primary">On this device</h3>
+            <p className="mt-2 text-sm text-muted-foreground">Create your chart, keep a journal or try five demo chat reflections per day. Demo replies come from a written library. Saved charts, dreams and chats stay in this browser, even after sign-out.</p>
+          </div>
+          <div>
+            <h3 className="font-display text-xl text-primary">With Google sign-in</h3>
+            <p className="mt-2 text-sm text-muted-foreground">When available, choose Live for up to three free AI requests a day across chat and dreams. Each message or dream interpretation counts. Shared networks share the same limit. The daily pool of 50 requests resets at midnight UTC.</p>
+            <Link className="mt-3 inline-block underline underline-offset-4" to="/dreams">Explore a dream</Link>
+          </div>
+        </div>
+      </section>
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Link to="/rectified" className="glass group rounded-2xl p-6 ring-1 ring-primary/40 transition-transform hover:-translate-y-1 sm:col-span-2 lg:col-span-3">
           <h2 className="font-display text-3xl group-hover:text-primary">Birth-time rectification</h2>

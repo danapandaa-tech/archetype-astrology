@@ -343,3 +343,29 @@ export function chartSummary(b: BirthData, c: Chart) {
   if (c.timeUnknown) return `Natal chart of ${b.name} — born ${b.date} in ${b.place} (${b.tz}), birth time unknown.\nPositions are for noon, so degrees are approximate. The Ascendant, Midheaven, houses and Moon aspects are not known without a birth time.\n${lines.join("\n")}\nKey aspects:\n${asp.join("\n")}`;
   return `Natal chart of ${b.name} — born ${b.date} ${b.time} in ${b.place} (${b.tz}). ${c.houseSystem === "placidus" ? "Placidus" : "Equal"} houses.\n${lines.join("\n")}\nKey aspects:\n${asp.join("\n")}`;
 }
+
+// The return Moon is placed against the natal cusps. No return location is assumed.
+export function yearAhead(natal: Chart, now: Date) {
+  const birth = Date.parse(natal.utc);
+  const sun = natal.positions.find(p => p.key === "Sun");
+  if (!sun || natal.timeUnknown || natal.houses.length !== 12 || !(now.getTime() >= birth)) return null;
+  const day = 86400000;
+  const year = 365.2422 * day;
+  const first = Math.max(1, Math.floor((now.getTime() - birth) / year));
+  for (const n of [first, first + 1, first + 2]) {
+    const start = new Date(birth + year * n - 4 * day);
+    const date = A.SearchSunLongitude(sun.lon, start, 8)?.date;
+    if (!date || date <= now) continue;
+    const moon = eclLon("Moon", date);
+    const quarters = [90, 180, 270].map(arc =>
+      A.SearchSunLongitude(norm(sun.lon + arc), new Date(date.getTime() + (arc - 16) * day), 35)?.date
+    );
+    return {
+      date, quarters,
+      moon: SIGNS[signOf(moon).sign]!,
+      house: houseOf(moon, natal.houses),
+      venus: SIGNS[signOf(eclLon("Venus", date)).sign]!,
+    };
+  }
+  return null;
+}

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+const account = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/account.server", () => ({ account, auth: vi.fn(), config: () => null }));
 const reserveReading = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/demo-limits.server", async (original) => ({
   ...(await original<typeof import("@/lib/demo-limits.server")>()),
@@ -12,7 +14,7 @@ type Handler = (ctx: { request: Request }) => Promise<Response>;
 const { GET, POST } = (Route.options as unknown as { server: { handlers: { GET: Handler; POST: Handler } } }).server.handlers;
 
 const post = (body: unknown) =>
-  POST({ request: new Request("http://localhost/api/astrologer", { method: "POST", body: JSON.stringify(body) }) });
+  POST({ request: new Request("http://localhost/api/astrologer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
 const ask = { mode: "astrologer", context: "Sun in Capricorn", messages: [{ role: "user", content: "What now?" }] };
 const events = (...list: object[]) =>
   new Response(list.map((e) => `event: x\r\ndata: ${JSON.stringify(e)}\r\n\r\n`).join(""), { headers: { "content-type": "text/event-stream" } });
@@ -24,6 +26,7 @@ beforeEach(() => {
   vi.stubEnv("ADAPTION_MODEL", "stack:test");
   vi.stubEnv("DATABASE_URL", "postgres://test");
   vi.spyOn(console, "error").mockImplementation(() => {});
+  account.mockReset().mockResolvedValue("member");
   reserveReading.mockReset().mockResolvedValue({ ok: true });
   model = vi.fn();
   vi.stubGlobal("fetch", model);
@@ -48,9 +51,9 @@ it.each(["OWNER_ACCESS_CODE", "OWNER_ACCESS_KEY"])("recognises the owner's code 
     const headers: Record<string, string> = sent ? { "x-owner-code": encodeURIComponent(sent) } : {};
     return (await GET({ request: new Request("http://localhost", { headers }) })).text();
   };
-  expect(JSON.parse(await ask(code))).toEqual({ live: true, owner: true });
-  expect(JSON.parse(await ask("a wrong owner code 123"))).toEqual({ live: true, owner: false });
-  expect(JSON.parse(await ask())).toEqual({ live: true, owner: false });
+  expect(JSON.parse(await ask(code))).toEqual({ signedIn: true, loginEnabled: false, live: true, owner: true });
+  expect(JSON.parse(await ask("a wrong owner code 123"))).toEqual({ signedIn: true, loginEnabled: false, live: true, owner: false });
+  expect(JSON.parse(await ask())).toEqual({ signedIn: true, loginEnabled: false, live: true, owner: false });
 });
 
 it("refuses without a key, and does not count unusable requests", async () => {
@@ -122,4 +125,25 @@ it("says so when a reading breaks off or reaches the length limit", async () => 
   expect(await (await post(ask)).text()).toMatch(/^Half a\n\n\*This reading was cut short/);
   model.mockResolvedValueOnce(events(delta("Long"), { type: "response.incomplete" }));
   expect(await (await post(ask)).text()).toMatch(/^Long\n\n\*This reading reached the demo length limit/);
+});
+
+it.each(["dream", "astrologer"])("requires membership before charging %s", async mode => {
+  account.mockResolvedValue(null);
+  expect((await post({ ...ask, mode })).status).toBe(401);
+  expect(reserveReading).not.toHaveBeenCalled();
+  expect(model).not.toHaveBeenCalled();
+  account.mockResolvedValue("member");
+  reserveReading.mockResolvedValue({ ok: false, reason: "visitor" });
+  expect((await post({ ...ask, mode })).status).toBe(429);
+  expect(reserveReading).toHaveBeenCalledWith(expect.anything(), "test-key", "member");
+  expect(model).not.toHaveBeenCalled();
+});
+
+it("rejects cross-origin submissions before reserving a reading", async () => {
+  const request = new Request("https://archetype.indigos.uk/api/astrologer", {
+    method: "POST", headers: { origin: "https://example.org", "content-type": "application/json" },
+    body: JSON.stringify(ask),
+  });
+  expect((await POST({request})).status).toBe(403);
+  expect(reserveReading).not.toHaveBeenCalled();
 });

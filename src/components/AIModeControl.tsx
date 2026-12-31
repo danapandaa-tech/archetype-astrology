@@ -1,36 +1,35 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { liveAvailable, useAIMode } from "@/lib/ai-mode";
+import { useAIMode } from "@/lib/ai-mode";
 import { checkOwnerCode, saveOwnerCode } from "@/lib/owner-access";
 
-function useLiveAvailable() {
-  const [available, setAvailable] = useState(false);
-  useEffect(() => {
-    let mounted = true;
-    void liveAvailable().then((value) => { if (mounted) setAvailable(value); });
-    return () => { mounted = false; };
-  }, []);
-  return available;
-}
-
 export function AIModeControl() {
-  const { live, setLive } = useAIMode();
-  const available = useLiveAvailable();
-  if (!available) return <span className="rounded border border-border px-2 py-0.5 text-xs text-muted-foreground">Demo</span>;
-  return <div className="flex gap-1" role="group" aria-label="Reading mode">
+  const { live, setLive, owner, status } = useAIMode();
+  const logout = status?.signedIn && <form action="/api/astrologer?logout" method="post">
+    <button className="px-2 text-xs underline" type="submit">Sign out</button>
+  </form>;
+  if (!status?.live) return <div className="flex items-center gap-2 text-xs">Demo {logout}</div>;
+  if (!owner && !status?.signedIn) {
+    return status?.loginEnabled
+      ? <a className="text-sm underline" href={"/api/astrologer?login&from=" + (window.location.pathname === "/dreams" ? "dreams" : "astrologer")}>Sign in with Google for live readings</a>
+      : <span className="text-xs">Demo · Live sign-in unavailable</span>;
+  }
+  return <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Reading mode">
     <Button type="button" variant={live ? "ghost" : "secondary"} size="sm" onClick={() => setLive(false)} aria-pressed={!live}>Demo</Button>
     <Button type="button" variant={live ? "secondary" : "ghost"} size="sm" onClick={() => setLive(true)} aria-pressed={live}>Live</Button>
+    {logout}
   </div>;
 }
 
 export function AIDemoNote() {
-  const { live, owner } = useAIMode();
-  const available = useLiveAvailable();
+  const { live, owner, status } = useAIMode();
+  const available = status?.live;
   return <div className="mt-3 text-center text-xs text-muted-foreground">
     <p>{live
-      ? `Live readings send your question and chart summary to our model. A birth place you type is looked up with Open-Meteo. ${owner ? "You have 30 a day with owner access." : "This demo shares 3 a day per visitor and 50 a day overall."}`
+      ? `Live mode sends your message, relevant chat or dream history and chart context to our model. A birth place you type is looked up with Open-Meteo. ${owner ? "You have 30 a day with owner access." : "Chat and dreams share 3 daily readings per account and network, 50 overall. Resets at midnight UTC."}`
       : "Local readings · authored symbolic interpretations, no live AI charges."}</p>
+    {available && <p>{!owner && !live && "Choose Live after signing in. Each live chat message or dream interpretation uses one of up to three daily attempts. "} Saved charts, dreams and conversations stay in this browser after sign-out.</p>}
     {available && <OwnerAccess />}
   </div>;
 }
@@ -52,7 +51,7 @@ function OwnerAccess() {
       setOwner(true); setLive(true); setOpen(false); setCode(""); setState("idle");
     } catch { setState("failed"); }
   };
-  if (owner) return <p className="mt-1">Owner access is on in this browser. <button type="button" className="min-h-6 underline" onClick={() => { saveOwnerCode(""); setOwner(false); }}>Turn off</button></p>;
+  if (owner) return <p className="mt-1">Owner access is on in this browser. <button type="button" className="min-h-6 underline" onClick={() => { saveOwnerCode(""); setOwner(false); setLive(false); }}>Turn off</button></p>;
   if (!open) return <button type="button" className="mt-1 min-h-6 underline" onClick={() => setOpen(true)}>Have an access code?</button>;
   return <form onSubmit={submit} className="mx-auto mt-2 flex max-w-sm flex-wrap justify-center gap-2">
     <Input type="password" autoComplete="off" autoFocus aria-label="Access code" placeholder="Access code" value={code} onChange={(e) => { setCode(e.target.value); setState("idle"); }} className="h-9 min-w-0 flex-1" />

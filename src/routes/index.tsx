@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { YearAhead } from "@/components/YearAhead";
 import mark from "@/assets/oracle-mark.png";
 import { TodayCard } from "@/components/TodayCard";
-import { useActiveChart, useProfile } from "@/lib/store";
+import { useActiveChart, useHouseSystem, useProfile } from "@/lib/store";
 import { computeChart, fmtLon, placementLabel, SIGNS } from "@/lib/astro";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -22,8 +23,9 @@ const MODULES = [
 
 function Home() {
   const { chart } = useActiveChart();
+  const [system] = useHouseSystem();
   const [profile] = useProfile();
-  const c = useMemo(() => (chart ? computeChart(chart) : null), [chart]);
+  const c = useMemo(() => (chart ? computeChart(chart, system) : null), [chart, system]);
   const big3 = c && [
     ...c.positions.slice(0, 2).map((p) => ({ k: p.key as string, sign: p.sign, label: placementLabel(p), unsure: (p.signs?.length ?? 1) > 1 })),
     ...(c.timeUnknown ? [] : [{ k: "Rising", sign: Math.floor(c.asc / 30), label: fmtLon(c.asc), unsure: false }]),
@@ -57,6 +59,7 @@ function Home() {
         <img src={mark} alt="Golden crescent cradling an amethyst eye above the Chiron glyph" width={816} height={816} className="mx-auto w-72 drop-shadow-[0_0_60px_var(--amethyst)] md:w-96" />
       </section>
       <TodayCard />
+      <YearAhead chart={c} />
       <section aria-labelledby="reading-options" className="glass rounded-2xl p-6 sm:p-8">
         <h2 id="reading-options" className="font-display text-3xl">What can I explore for free?</h2>
         <div className="mt-5 grid gap-6 md:grid-cols-2">
@@ -82,6 +85,17 @@ function Home() {
             <p className="mt-2 text-sm text-muted-foreground">{m.d}</p>
           </Link>
         ))}
+      </section>
+      <section id="about" className="max-w-2xl space-y-4 pb-4">
+        <h2 className="font-display text-3xl">About Archetype</h2>
+        <p className="leading-relaxed">I’m Dana. I created Archetype for the moments when you catch yourself repeating an old pattern and wonder what else is possible. I hope your chart gives you a question worth sitting with, or the words to begin a conversation with someone you love.</p>
+        <svg role="img" aria-label="Dana" viewBox="0 0 174 70" className="h-16 w-40 text-primary" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <g transform="rotate(-6 87 35)">
+            <path d="M6 32C13 9 61 -1 62 21S23 58 12 48C8 43 20 38 30 39M36 11Q24 27 18 51"/>
+            <path d="M73 34C69 23 52 42 57 47C61 51 72 37 76 31C70 46 71 53 88 33L82 48C106 18 103 34 100 41S103 53 117 35M130 34C126 24 110 42 114 47S131 35 133 31C124 55 140 46 163 29"/>
+            <path strokeWidth="1.3" d="M16 63Q75 48 158 56Q137 56 126 61"/>
+          </g>
+        </svg>
       </section>
     </div>
   );
